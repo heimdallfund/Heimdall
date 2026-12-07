@@ -72,14 +72,14 @@ const compare: [string, string, string][] = [
 ];
 
 const faq: [string, string][] = [
-  ["What does Heimdall check?", "Every transaction and signature request your agent is about to sign. Shield simulates it on the latest Robinhood Chain block, lists every asset that would move and every approval, and returns ALLOW, WARN or DENY with reasons."],
+  ["What does Heimdall check?", "Every transaction and signature request your agent is about to sign. Shield simulates it on the latest Robinhood Chain or Elysium block, lists every asset that would move and every approval, and returns ALLOW, WARN or DENY with reasons."],
   ["Can a vault manager take my money?", "No. The vault contract only lets the manager call reviewed swap functions with a fresh Shield receipt, within per-trade and daily loss limits. Transfers out are blocked, and you can always redeem in kind."],
   ["Which agents can use it?", "Any. Call the REST API, use the TypeScript SDK, or plug the MCP server into Claude, Cursor or any MCP-capable framework."],
   ["What does it cost?", "Shield is free for 1,000 checks per wallet per day, then $0.001 per check. Signals are priced per call by each provider. Vaults charge 15% of new profit only."],
   ["What is $HEIM for?", "Holding it makes the guardian cheaper: 5× free Shield checks, a 95/5 Signals split for providers, a 12.5% vault fee, and a Guardian badge."],
 ];
 
-const trust = ["Built on Robinhood Chain", "Settled in USDG", "EIP-712 receipts", "Security reviewed", "MCP-ready"];
+const trust = ["Built on Robinhood Chain", "Live on Elysium", "Settled in USDG", "EIP-712 receipts", "Security reviewed", "MCP-ready"];
 
 function SectionHead({ n, kicker, title, children, id }: { n: string; kicker: string; title: React.ReactNode; children?: React.ReactNode; id: string }) {
   return (
@@ -100,7 +100,7 @@ export default function Home() {
       <section className="relative -mt-16 overflow-hidden pt-16">
         <div className="mx-auto grid max-w-[1280px] gap-12 px-6 pb-14 pt-10 md:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
           <div className="flex flex-col items-start">
-            <span className="inline-flex items-center gap-2 bg-ink py-1 pl-1 pr-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-paper"><BrandLogo name="robinhood" size={20} />Agent firewall · Robinhood Chain</span>
+            <span className="inline-flex items-center gap-2 bg-ink py-1 pl-1 pr-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-paper"><span className="inline-flex items-center -space-x-1.5"><BrandLogo name="robinhood" size={20} /><span className="inline-flex rounded-full bg-paper p-px"><BrandLogo name="elysium" size={19} /></span></span>Agent firewall · Robinhood Chain · Elysium</span>
             <h1 className="mt-6 text-[17vw] leading-[0.86] sm:text-[96px] lg:text-[104px] xl:text-[118px]">Nothing gets signed <span className="text-brand">unchecked.</span></h1>
             <p className="mt-7 max-w-[540px] text-[16.5px] leading-relaxed text-ink/75 sm:text-[18px]">The guardian layer for AI agents that move money. Shield simulates every transaction and signature before your agent signs, and Heimdall vaults let agents trade without ever being able to take what they manage.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -122,7 +122,7 @@ export default function Home() {
             </div>
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11.5px] font-semibold uppercase tracking-[0.1em] text-muted">
-            {trust.map((t) => <li key={t} className="flex items-center gap-2">{t.includes("Robinhood") ? <BrandLogo name="robinhood" size={18} /> : t.includes("USDG") ? <TokenIcon symbol="USDG" size={18} /> : t.includes("MCP") ? <BrandLogo name="mcp" size={18} /> : <span className="size-1.5 bg-brand" />}{t}</li>)}
+            {trust.map((t) => <li key={t} className="flex items-center gap-2">{t.includes("Robinhood") ? <BrandLogo name="robinhood" size={18} /> : t.includes("Elysium") ? <BrandLogo name="elysium" size={18} /> : t.includes("USDG") ? <TokenIcon symbol="USDG" size={18} /> : t.includes("MCP") ? <BrandLogo name="mcp" size={18} /> : <span className="size-1.5 bg-brand" />}{t}</li>)}
           </ul>
         </div>
       </section>
@@ -135,7 +135,7 @@ export default function Home() {
           <div>
             <span className="font-mono text-[12px] font-semibold tracking-[0.12em] text-muted">01 <span className="text-brand">//</span> HOW A CHECK WORKS</span>
             <h2 id="how" className="display mt-3 text-[52px] sm:text-[68px] lg:text-[80px]">Ask first.<br />Sign <span className="text-brand">second.</span></h2>
-            <p className="mt-6 max-w-[480px] text-[17px] leading-relaxed text-muted">Your agent sends the transaction to Shield before it signs. Shield runs it on live Robinhood Chain state and answers in under a second, with every reason in plain English.</p>
+            <p className="mt-6 max-w-[480px] text-[17px] leading-relaxed text-muted">Your agent sends the transaction to Shield before it signs. Shield runs it on live Robinhood Chain or Elysium state and answers in under a second, with every reason in plain English.</p>
             <ul className="mt-8 flex flex-col divide-y divide-line border-y border-line">
               {[["Drainers & blocklist", "approvals and calls to known attackers"], ["Unlimited approvals", "to wallets or unknown contracts"], ["Honeypots & taxes", "tokens you could never sell"], ["Your own policy", "spend caps, allow lists, strict mode"]].map(([a, b]) => (
                 <li key={a} className="flex items-baseline justify-between gap-4 py-3"><span className="font-semibold">{a}</span><span className="text-right text-[14px] text-muted">{b}</span></li>

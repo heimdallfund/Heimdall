@@ -3,12 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 // viem and the chain config load on first use, so they stay out of the homepage's initial JavaScript.
 const isAddr = (v: string) => /^0x[0-9a-fA-F]{40}$/.test(v);
-const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN === "testnet" ? 46630 : 4663;
 import { VerdictBadge } from "../Verdict";
+import { NETWORK_UI, NetworkSwitch, type NetworkKey } from "../NetworkSwitch";
 import { Icon } from "../Icons";
 
 type Result = { verdict: "ALLOW" | "WARN" | "DENY"; riskScore: number; summary: string[]; findings: { code: string; severity: string; message: string }[]; shareId?: string };
-const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 
 /** A per-visitor throwaway sender so free quotas apply per visitor (it never signs anything). */
 function visitorWallet(): `0x${string}` {
@@ -31,9 +30,11 @@ export function HeroCheck() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<{ r: Result; mode: "tx" | "address" } | null>(null);
+  const [net, setNet] = useState<NetworkKey>("robinhood");
 
-  async function run(input = q) {
+  async function run(input = q, network: NetworkKey = net) {
     const v = input.trim();
+    const n = NETWORK_UI[network];
     setErr(null); setRes(null);
     let body: Record<string, unknown>;
     let mode: "tx" | "address";
@@ -41,16 +42,16 @@ export function HeroCheck() {
       mode = "tx";
       setBusy(true);
       try {
-        const [{ createPublicClient, http }, { chain }] = await Promise.all([import("viem"), import("@/lib/config")]);
-        const tx = await createPublicClient({ chain, transport: http() }).getTransaction({ hash: v as `0x${string}` });
-        body = { chainId: CHAIN_ID, from: tx.from, to: tx.to, data: tx.input, value: tx.value.toString(), share: true };
+        const [{ createPublicClient, http }, { networkById }] = await Promise.all([import("viem"), import("@/lib/config")]);
+        const tx = await createPublicClient({ chain: networkById(n.chainId).chain, transport: http() }).getTransaction({ hash: v as `0x${string}` });
+        body = { chainId: n.chainId, from: tx.from, to: tx.to, data: tx.input, value: tx.value.toString(), share: true };
       } catch {
-        setBusy(false); setErr("Transaction not found on Robinhood Chain."); return;
+        setBusy(false); setErr(`Transaction not found on ${n.label}.`); return;
       }
     } else if (isAddr(v)) {
       mode = "address";
       const { encodeFunctionData, maxUint256, parseAbi } = await import("viem");
-      body = { chainId: CHAIN_ID, from: visitorWallet(), to: USDG, value: "0", share: true, probe: true,
+      body = { chainId: n.chainId, from: visitorWallet(), to: n.stable, value: "0", share: true, probe: true,
         data: encodeFunctionData({ abi: parseAbi(["function approve(address,uint256)"]), functionName: "approve", args: [v as `0x${string}`, maxUint256] }) };
     } else {
       setErr("Paste a transaction hash (0x + 64 hex) or an address."); return;
@@ -71,6 +72,10 @@ export function HeroCheck() {
   const url = res?.r.shareId ? `/v/${res.r.shareId}` : null;
   return (
     <div className="w-full max-w-[640px]">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-muted">Network</span>
+        <NetworkSwitch value={net} onChange={(k) => { setNet(k); setRes(null); setErr(null); if (q.trim()) run(q, k); }} />
+      </div>
       <form onSubmit={(e) => { e.preventDefault(); run(); }} className="flex items-center gap-2 border border-ink bg-panel p-1.5 focus-within:shadow-[4px_4px_0_var(--color-brand)]">
         <Icon name="shield" size={18} className="ml-2.5 shrink-0 text-brand" />
         <input value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} aria-label="Transaction hash or address"
@@ -80,7 +85,7 @@ export function HeroCheck() {
       <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.06em] text-muted">
         <span>Try</span>
         <button type="button" onClick={() => { const a = "0x3333333333333333333333333333333333333333"; setQ(a); run(a); }} className="border border-line bg-panel px-2 py-0.5 hover:border-ink hover:text-ink">approving a random wallet</button>
-        <button type="button" onClick={() => { const a = "0xcaf681a66d020601342297493863e78c959e5cb2"; setQ(a); run(a); }} className="border border-line bg-panel px-2 py-0.5 hover:border-ink hover:text-ink">approving Uniswap</button>
+        {net === "robinhood" && <button type="button" onClick={() => { const a = "0xcaf681a66d020601342297493863e78c959e5cb2"; setQ(a); run(a); }} className="border border-line bg-panel px-2 py-0.5 hover:border-ink hover:text-ink">approving Uniswap</button>}
       </div>
       {err && <p role="alert" className="mt-4 border border-line bg-ice px-4 py-3 text-[14px] text-muted">{err}</p>}
       {res && (

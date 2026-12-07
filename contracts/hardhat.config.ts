@@ -27,6 +27,10 @@ const config: HardhatUserConfig = {
   },
   // Lets the local fork execute calls at historical Robinhood Chain blocks (EVM rules: Cancun from genesis).
   chainDescriptors: {
+    99901: {
+      name: "Elysium", chainType: "generic", hardforkHistory: { cancun: { blockNumber: 0 } },
+      blockExplorers: { blockscout: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz", apiUrl: "https://elysium.kinetiq.xyz/api" } },
+    },
     4663: {
       name: "Robinhood Chain", chainType: "generic", hardforkHistory: { cancun: { blockNumber: 0 } },
       // Source verification: npx hardhat verify blockscout --network robinhood <address> <constructor args…>
@@ -34,6 +38,21 @@ const config: HardhatUserConfig = {
     },
   },
   networks: {
+    // Elysium (Kinetiq L2 on Hyperliquid, HYPE for gas): Signals, Pay, Risk Oracle and Guard Module. scripts/deploy-elysium.ts
+    // Local fork of Elysium for a dry run of scripts/deploy-elysium.ts
+    elysiumFork: {
+      type: "edr-simulated",
+      chainType: "generic",
+      chainId: 99901,
+      forking: { url: process.env.RPC_URL_ELYSIUM ?? "https://rpc.elysium.kinetiq.xyz" },
+    },
+    elysium: {
+      type: "http",
+      chainType: "generic",
+      url: process.env.RPC_URL_ELYSIUM ?? "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
+      accounts: process.env.DEPLOYER_KEY ? [process.env.DEPLOYER_KEY] : [],
+    },
     // Local fork of Robinhood Chain mainnet for integration tests: FORK=1 npx hardhat test nodejs test/fork/*.ts
     robinhoodFork: {
       type: "edr-simulated",

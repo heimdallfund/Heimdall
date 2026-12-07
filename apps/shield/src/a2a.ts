@@ -15,7 +15,7 @@ type Call = (path: string, init?: RequestInit) => Promise<Response>;
 export function agentCard(baseUrl: string) {
   return {
     name: "Heimdall Shield",
-    description: "Pre-sign firewall for AI agents on Robinhood Chain (chain 4663). Send a transaction, a signature request or an address and get ALLOW, WARN or DENY with the reasons, simulated on the current chain state. Never sign on DENY.",
+    description: "Pre-sign firewall for AI agents on Robinhood Chain (chain 4663) and Elysium (chain 99901). Send a transaction, a signature request or an address and get ALLOW, WARN or DENY with the reasons, simulated on the current chain state. Never sign on DENY.",
     version: "0.2.0",
     provider: { organization: "Heimdall", url: "https://heimdall.fund" },
     documentationUrl: "https://heimdall.fund/docs/api",

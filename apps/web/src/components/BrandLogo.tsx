@@ -7,13 +7,14 @@
 import { TokenIcon } from "@/components/TokenIcon";
 
 export type BrandName =
-  | "robinhood" | "uniswap" | "chainlink" | "safe" | "ethereum" | "arbitrum"
+  | "robinhood" | "elysium" | "uniswap" | "chainlink" | "safe" | "ethereum" | "arbitrum"
   | "metamask" | "rabby" | "coinbase" | "rainbow" | "walletconnect" | "phantom"
   | "claude" | "anthropic" | "cursor" | "langchain" | "vercel" | "mcp" | "openzeppelin" | "gitbook" | "github" | "x" | "alchemy";
 
 /** square = the file already has its own background; mark = a bare mark, shown on a white tile */
 const FILES: Record<BrandName, { src: string; kind: "square" | "mark" | "round" }> = {
   robinhood: { src: "/logos/robinhood-badge.svg", kind: "square" },
+  elysium: { src: "/logos/elysium.svg", kind: "round" },
   uniswap: { src: "/logos/uniswap.svg", kind: "mark" },
   chainlink: { src: "/logos/chainlink.svg", kind: "mark" },
   safe: { src: "/logos/safe.svg", kind: "mark" },
@@ -40,8 +41,8 @@ const FILES: Record<BrandName, { src: string; kind: "square" | "mark" | "round" 
 
 export function BrandLogo({ name, size = 20, tile = true, className = "" }: { name: BrandName; size?: number; tile?: boolean; className?: string }) {
   const f = FILES[name];
-  if (f.kind === "square" || !tile) {
-    return <img src={f.src} alt="" width={size} height={size} className={`shrink-0 ${f.kind === "square" ? "rounded-[22%]" : ""} ${className}`} />;
+  if (f.kind === "square" || f.kind === "round" || !tile) {
+    return <img src={f.src} alt="" width={size} height={size} className={`shrink-0 ${f.kind === "square" ? "rounded-[22%]" : f.kind === "round" ? "rounded-full" : ""} ${className}`} />;
   }
   const inner = Math.round(size * 0.68);
   return (
@@ -57,14 +58,19 @@ export function logoFor(label: string): BrandName | null {
   const pairs: [string, BrandName][] = [
     ["claude", "claude"], ["cursor", "cursor"], ["langchain", "langchain"], ["vercel", "vercel"], ["ai sdk", "vercel"], ["ai-sdk", "vercel"],
     ["metamask", "metamask"], ["rabby", "rabby"], ["coinbase", "coinbase"], ["rainbow", "rainbow"], ["walletconnect", "walletconnect"], ["phantom", "phantom"],
-    ["robinhood", "robinhood"], ["uniswap", "uniswap"], ["chainlink", "chainlink"], ["safe", "safe"], ["mcp", "mcp"],
+    ["robinhood", "robinhood"], ["elysium", "elysium"], ["uniswap", "uniswap"], ["chainlink", "chainlink"], ["safe", "safe"], ["mcp", "mcp"],
   ];
   return pairs.find(([k]) => l.includes(k))?.[1] ?? null;
 }
 
-/** "Robinhood Chain" with its mark, for chips, footers and network labels. */
-export function ChainName({ size = 18, className = "", label = "Robinhood Chain" }: { size?: number; className?: string; label?: string }) {
-  return <span className={`inline-flex items-center gap-2 ${className}`}><BrandLogo name="robinhood" size={size} />{label}</span>;
+/** A network name with its mark, for chips, footers and network labels. */
+export function ChainName({ size = 18, className = "", label, network = "robinhood" }: { size?: number; className?: string; label?: string; network?: "robinhood" | "elysium" }) {
+  return <span className={`inline-flex items-center gap-2 ${className}`}><BrandLogo name={network} size={size} />{label ?? (network === "elysium" ? "Elysium" : "Robinhood Chain")}</span>;
+}
+
+/** Both networks Heimdall runs on, side by side. */
+export function Networks({ size = 18, className = "" }: { size?: number; className?: string }) {
+  return <span className={`inline-flex flex-wrap items-center gap-x-4 gap-y-1 ${className}`}><ChainName size={size} /><ChainName size={size} network="elysium" /></span>;
 }
 
 /** A row of "logo + name" chips: what a product runs on or plugs into. Pass a token symbol as `token` to use its coin logo. */

@@ -25,10 +25,24 @@ export const robinhoodTestnet = defineChain({
   testnet: true,
 });
 
+/** Elysium: Kinetiq's Arbitrum Orbit L2 on Hyperliquid (settles to HyperEVM, HYPE for gas). Live since 2026-11-09. */
+export const elysiumMainnet = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz" } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
+});
+
 export const SUPPORTED_CHAINS = {
   [robinhoodMainnet.id]: robinhoodMainnet,
   [robinhoodTestnet.id]: robinhoodTestnet,
+  [elysiumMainnet.id]: elysiumMainnet,
 } as const;
+
+/** Chain IDs the API accepts in a request body. */
+export const CHAIN_IDS = [4663, 46630, 99901] as const;
 
 export type SupportedChainId = keyof typeof SUPPORTED_CHAINS;
 
@@ -42,6 +56,14 @@ export const KNOWN_CONTRACTS: Record<number, Record<string, { name: string; kind
     "0x5fc5360d0400a0fd4f2af552add042d716f1d168": { name: "USDG", kind: "token" },
     "0x000000000022d473030f116ddee9f6b43ac78ba3": { name: "Permit2", kind: "protocol" },
     "0x2cac2d899ecc914d704feaae33ac1bf36277dad1": { name: "Multicall", kind: "protocol" },
+  },
+  99901: {
+    "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65": { name: "USDC", kind: "token" },
+    "0x3bde42a1da8f1d95564f2c4a51a0cf73a725674c": { name: "USD₮0", kind: "token" },
+    "0x000000000022d473030f116ddee9f6b43ac78ba3": { name: "Permit2", kind: "protocol" },
+    "0xca11bde05977b3631167028862be2a173976ca11": { name: "Multicall3", kind: "protocol" },
+    "0x61ebbc3a29f1970af2ce862ba9c5364832e14d17": { name: "Elysium Gateway Router", kind: "protocol" },
+    "0x5dc84e4cb0f9082246e92a5585c5395592b1af1f": { name: "Elysium ERC-20 Gateway", kind: "protocol" },
   },
   46630: {
     "0x000000000022d473030f116ddee9f6b43ac78ba3": { name: "Permit2", kind: "protocol" },

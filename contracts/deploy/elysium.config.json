@@ -1,0 +1,14 @@
+{
+  "$comment": "Heimdall on Elysium. adminSafe \"new\" creates a 2-of-3 SafeL2 1.4.1 with the same owners as the Robinhood Chain Safe; treasury \"adminSafe\" sends fees to it.",
+  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+  "adminSafe": "new",
+  "safeOwners": [
+    "0xdB09426BC12EF1FC70BD149e163FCB09179669c5",
+    "0xc30CAa1545F7e8C0d6A0E6cC48D7Bc3f81e0d12A",
+    "0x925eC8944BC434E82F66328C5CE338a56D0914DF"
+  ],
+  "safeThreshold": 2,
+  "treasury": "adminSafe",
+  "shieldSigner": "0xa6ce235055039a55aa438aFFAD18F7d0Ccf092d9",
+  "riskReporter": "0x82D0b3B0c56175Cb3318Fcf64B5185d63CAD7De6"
+}

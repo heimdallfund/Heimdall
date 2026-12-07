@@ -17,6 +17,17 @@ export const robinhoodTestnet: Chain = defineChain({
   testnet: true,
 });
 
+/** Elysium: Kinetiq's Arbitrum Orbit L2 on Hyperliquid (settles to HyperEVM, HYPE for gas). Chain ID 99901. */
+export const elysium: Chain = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: [process.env.NEXT_PUBLIC_ELYSIUM_RPC_URL ?? "https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz" } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
+});
+
+/** Home chain: $HEIM, vaults, staking and the first deployment of every contract live here. */
 export const chain: Chain = process.env.NEXT_PUBLIC_CHAIN === "testnet" ? robinhoodTestnet : robinhoodChain;
 
 const addr = (v?: string) => (v && /^0x[0-9a-fA-F]{40}$/.test(v) ? (v as Address) : undefined);
@@ -36,6 +47,39 @@ export const ADDRESSES = {
   guardModule: addr(process.env.NEXT_PUBLIC_GUARD_MODULE_ADDRESS),
 };
 
+/** Contracts deployed on Elysium (empty until each one is deployed there). */
+export const ELYSIUM_ADDRESSES = {
+  signals: addr(process.env.NEXT_PUBLIC_ELYSIUM_SIGNALS_ADDRESS),
+  pay: addr(process.env.NEXT_PUBLIC_ELYSIUM_PAY_ADDRESS),
+  riskOracle: addr(process.env.NEXT_PUBLIC_ELYSIUM_RISK_ORACLE_ADDRESS),
+  guardModule: addr(process.env.NEXT_PUBLIC_ELYSIUM_GUARD_MODULE_ADDRESS),
+};
+
+export type NetworkId = "robinhood" | "elysium";
+
+/** Every network Heimdall runs on, with what each one supports today. */
+export const NETWORKS: Record<NetworkId, {
+  id: NetworkId; chain: Chain; label: string; logo: string;
+  stable: { symbol: string; address: Address; decimals: number };
+  /** Shield checks (transactions, signatures, addresses) */
+  shield: true;
+  /** Products that need contracts or assets only the home chain has */
+  tokenCheck: boolean; vaults: boolean; heim: boolean;
+}> = {
+  robinhood: {
+    id: "robinhood", chain, label: "Robinhood Chain", logo: "/logos/robinhood-badge.svg",
+    stable: { symbol: "USDG", address: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", decimals: 6 },
+    shield: true, tokenCheck: true, vaults: true, heim: true,
+  },
+  elysium: {
+    id: "elysium", chain: elysium, label: "Elysium", logo: "/logos/elysium.svg",
+    stable: { symbol: "USDC", address: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", decimals: 6 },
+    shield: true, tokenCheck: false, vaults: false, heim: false,
+  },
+};
+export const NETWORK_LIST = [NETWORKS.robinhood, NETWORKS.elysium];
+export const networkById = (chainId: number) => NETWORK_LIST.find((n) => n.chain.id === chainId) ?? NETWORKS.robinhood;
+
 /** Official ERC-8004 registries on Robinhood Chain (same address on every chain). */
 export const ERC8004 = {
   identity: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" as Address,
@@ -45,9 +89,9 @@ export const ERC8004 = {
 export const SHIELD_API_URL = process.env.SHIELD_API_URL ?? "http://127.0.0.1:8787";
 export const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.heimdall.fund";
 
-export const explorerAddress = (a: string) => `${chain.blockExplorers?.default.url}/address/${a}`;
+export const explorerAddress = (a: string, chainId?: number) => `${(chainId ? networkById(chainId).chain : chain).blockExplorers?.default.url}/address/${a}`;
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-export const explorerTx = (h: string) => `${chain.blockExplorers?.default.url}/tx/${h}`;
+export const explorerTx = (h: string, chainId?: number) => `${(chainId ? networkById(chainId).chain : chain).blockExplorers?.default.url}/tx/${h}`;
 
 /** $HEIM balance (18 decimals) that unlocks holder benefits. Default 5,000,000 HEIM. */
 export const HEIM_HOLDER_MIN = BigInt(process.env.NEXT_PUBLIC_HEIM_HOLDER_MIN ?? "5000000000000000000000000");

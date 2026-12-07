@@ -11,7 +11,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const STEPS = [
   ["Your agent builds a transaction", "Any framework. It sends the intent to Shield before signing."],
-  ["Shield simulates it", "Against the latest Robinhood Chain block: every asset that would move, every approval."],
+  ["Shield simulates it", "Against the latest Robinhood Chain or Elysium block: every asset that would move, every approval."],
   ["Unsafe? Denied.", "An unlimited approval to a plain wallet never reaches a signature."],
   ["Safe? Signed and executed.", "An EIP-712 receipt lets the vault execute, inside its onchain limits."],
 ];

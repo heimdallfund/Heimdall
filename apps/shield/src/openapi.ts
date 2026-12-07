@@ -27,12 +27,12 @@ export function openApi(serverUrl: string) {
     info: {
       title: "Heimdall Shield API",
       version: "0.2.0",
-      summary: "Pre-sign checks for AI agents and wallets on Robinhood Chain.",
+      summary: "Pre-sign checks for AI agents and wallets on Robinhood Chain and Elysium.",
       description: "Simulate a transaction or a signature before it is signed and get ALLOW, WARN or DENY with the reasons, the asset changes and, after launch, an EIP-712 receipt a Heimdall vault or Safe guard can verify onchain. Free tier without a key; above it, pay per call with x402 in USDG or use an API key from heimdall.fund/app/keys.",
       contact: { name: "Heimdall", email: "hello@heimdall.fund", url: "https://heimdall.fund/integrate" },
       license: { name: "BUSL-1.1", url: "https://github.com/heimdallfund/Heimdall/blob/main/LICENSE" },
     },
-    servers: [{ url: serverUrl, description: "Robinhood Chain mainnet (chain 4663)" }],
+    servers: [{ url: serverUrl, description: "Robinhood Chain mainnet (chain 4663) and Elysium mainnet (chain 99901): set chainId in the body" }],
     externalDocs: { description: "Guides and SDK", url: "https://heimdall.fund/docs" },
     tags: [
       { name: "Check", description: "Judge a transaction or a signature before signing" },

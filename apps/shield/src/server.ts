@@ -57,6 +57,7 @@ export function providerName(url: string) {
   if (/chainstack/.test(h)) return "Chainstack";
   if (/blockdaemon/.test(h)) return "Blockdaemon";
   if (/chain\.robinhood\.com$/.test(h)) return "Robinhood public RPC";
+  if (/elysium\.kinetiq\.xyz$/.test(h)) return "Elysium public RPC";
   if (/^(127\.|localhost)/.test(h)) return "Local node";
   return h;
 }
@@ -70,8 +71,8 @@ export function clientFor(chainId: SupportedChainId, env: NodeJS.ProcessEnv = pr
   if (!c) {
     const chain = SUPPORTED_CHAINS[chainId];
     const urls = [
-      chainId === 4663 ? env.RPC_URL_MAINNET : env.RPC_URL_TESTNET,
-      chainId === 4663 ? env.RPC_URL_MAINNET_BACKUP : env.RPC_URL_TESTNET_BACKUP,
+      chainId === 4663 ? env.RPC_URL_MAINNET : chainId === 99901 ? env.RPC_URL_ELYSIUM : env.RPC_URL_TESTNET,
+      chainId === 4663 ? env.RPC_URL_MAINNET_BACKUP : chainId === 99901 ? env.RPC_URL_ELYSIUM_BACKUP : env.RPC_URL_TESTNET_BACKUP,
       // a local fork (tests, E2E) must never fall through to mainnet, which has different state
       env.RPC_NO_PUBLIC_FALLBACK === "1" ? undefined : chain.rpcUrls.default.http[0],
     ].filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
@@ -99,7 +100,7 @@ const Authorization7702 = z.object({
 });
 
 export const SignatureBody = z.object({
-  chainId: z.union([z.literal(4663), z.literal(46630)]).default(4663),
+  chainId: z.union([z.literal(4663), z.literal(46630), z.literal(99901)]).default(4663),
   signer: addr,
   typedData: z.object({
     domain: z.record(z.string(), z.unknown()).optional(),
@@ -115,7 +116,7 @@ export const SignatureBody = z.object({
 }).refine((b) => [b.typedData, b.message, b.authorization].filter((x) => x !== undefined).length === 1, "send exactly one of typedData, message or authorization");
 
 export const CheckBody = z.object({
-  chainId: z.union([z.literal(4663), z.literal(46630)]).default(4663),
+  chainId: z.union([z.literal(4663), z.literal(46630), z.literal(99901)]).default(4663),
   from: addr,
   to: addr.nullable().optional(),
   data: z.string().refine((v) => isHex(v), "data must be hex").max(65_536).default("0x"),

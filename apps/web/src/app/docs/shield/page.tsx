@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Code, H1, H2, Table, C } from "@/components/docs/Docs";
 import { PUBLIC_API_URL } from "@/lib/config";
 
-export const metadata: Metadata = { title: "Shield — transaction checks", description: "POST /v1/check: simulate a Robinhood Chain transaction and get ALLOW, WARN or DENY with reasons and a signed receipt." };
+export const metadata: Metadata = { title: "Shield — transaction checks", description: "POST /v1/check: simulate a Robinhood Chain or Elysium transaction and get ALLOW, WARN or DENY with reasons and a signed receipt." };
 
 export default function Page() {
   return (
@@ -14,13 +14,19 @@ Authorization: Bearer hd_live_…        (optional on the free plan)
 Content-Type: application/json
 
 {
-  "chainId": 4663,
+  "chainId": 4663,                      // 4663 Robinhood Chain · 99901 Elysium
   "from": "0xAgentWallet",
   "to": "0xTargetContract",            // null to deploy a contract
   "data": "0x…",
   "value": "0",                         // wei, decimal or 0x-hex
   "policy": { … }                       // optional, see below
 }`}</Code>
+      <H2 id="networks">Networks</H2>
+      <Table head={["Network", "chainId", "Native gas", "Notes"]} rows={[
+        ["Robinhood Chain", <C key="a">4663</C>, "ETH", "Home chain: Shield, Token Check, vaults, $HEIM."],
+        ["Elysium", <C key="b">99901</C>, "HYPE", "Kinetiq's L2 on Hyperliquid. Transaction and signature checks; USDC is the main stablecoin."],
+      ]} />
+      <p>Leave <C>chainId</C> out and Shield uses Robinhood Chain. Receipts are signed for the chain you send, so a receipt from one network never passes a guard on the other.</p>
       <H2 id="response">Response</H2>
       <Code lang="json">{`{
   "checkId": "0x51705c…",

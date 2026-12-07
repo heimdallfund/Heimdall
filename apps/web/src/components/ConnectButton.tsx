@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAccount, useConnect, useDisconnect, useSwitchChain, type Connector } from "wagmi";
-import { chain, short } from "@/lib/config";
+import { chain, short, elysium } from "@/lib/config";
 import { BrandLogo, logoFor, type BrandName } from "@/components/BrandLogo";
 import { LogoMark } from "@/components/Logo";
 
@@ -46,7 +46,7 @@ export function ConnectButton() {
   }, [open]);
 
   if (isConnected && address) {
-    if (chainId !== chain.id) {
+    if (chainId !== chain.id && chainId !== elysium.id) {
       return (
         <button type="button" onClick={() => switchChain({ chainId: chain.id })} className="min-h-10 rounded-lg bg-deny px-3.5 text-[13px] font-semibold text-white">
           <span className="inline-flex items-center gap-2"><BrandLogo name="robinhood" size={18} />Switch to {chain.name}</span>
@@ -55,7 +55,7 @@ export function ConnectButton() {
     }
     return (
       <button type="button" onClick={() => disconnect()} title="Disconnect" className="min-h-10 rounded-lg bg-brand px-3.5 font-mono text-[13px] text-white">
-        {short(address)}
+        <span className="inline-flex items-center gap-2"><span className="inline-flex rounded-full bg-white p-px"><BrandLogo name={chainId === elysium.id ? "elysium" : "robinhood"} size={16} /></span>{short(address)}</span>
       </button>
     );
   }

@@ -1,0 +1,8 @@
+{
+  "$comment": "Copy to deploy/elysium.config.json and fill every <SET>. USDC is the canonical Elysium USDC (bridged from HyperEVM, 6 decimals).",
+  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+  "adminSafe": "<SET: admin Safe on Elysium (same 2-of-3 owners as on Robinhood Chain)>",
+  "treasury": "<SET: fee recipient on Elysium>",
+  "shieldSigner": "0xa6ce235055039a55aa438aFFAD18F7d0Ccf092d9",
+  "riskReporter": "<SET: hot key of the risk sync job>"
+}

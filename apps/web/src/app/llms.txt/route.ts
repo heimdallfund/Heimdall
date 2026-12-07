@@ -7,7 +7,7 @@ const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://heimdall.fund").repla
 
 const body = () => `# Heimdall
 
-> The guardian layer for AI agents on Robinhood Chain (chain ID 4663). Heimdall Shield simulates a transaction or a signature before it is signed and answers ALLOW, WARN or DENY with the reasons. Around it: a Risk Oracle other contracts can read onchain, a Guard module for Safe wallets, pay-per-call x402 payments in USDG, and ERC-8004 agent passports.
+> The guardian layer for AI agents on Robinhood Chain (chain ID 4663) and Elysium (chain ID 99901). Heimdall Shield simulates a transaction or a signature before it is signed and answers ALLOW, WARN or DENY with the reasons. Around it: a Risk Oracle other contracts can read onchain, a Guard module for Safe wallets, pay-per-call x402 payments in USDG, and ERC-8004 agent passports.
 
 Full text of every docs page in one file: ${SITE}/llms-full.txt. Each docs page also has a Markdown version: add .md to its URL (${SITE}/docs/shield.md).
 

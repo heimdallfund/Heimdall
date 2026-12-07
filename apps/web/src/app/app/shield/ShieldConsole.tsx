@@ -3,7 +3,8 @@ import { track } from "@/lib/track";
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { VerdictBadge } from "@/components/Verdict";
-import { chain, short } from "@/lib/config";
+import { short } from "@/lib/config";
+import { NETWORK_UI, NetworkSwitch, type NetworkKey } from "@/components/NetworkSwitch";
 
 type Verdict = "ALLOW" | "WARN" | "DENY";
 interface Finding { code: string; severity: "info" | "warn" | "deny"; message: string }
@@ -28,6 +29,14 @@ const PRESETS: { label: string; hint: string; tx: typeof EXAMPLE }[] = [
   { label: "Router approval", hint: "100 USDG to Uniswap", tx: { from: POOL, to: USDG_ADDR, data: `0x095ea7b3${pad("0xcaf681a66d020601342297493863e78c959e5cb2")}${pad((100_000_000).toString(16))}`, value: "0" } },
   { label: "Send USDG", hint: "10 USDG to a new wallet", tx: { from: POOL, to: USDG_ADDR, data: `0xa9059cbb${pad("0x2222222222222222222222222222222222222222")}${pad((10_000_000).toString(16))}`, value: "0" } },
 ];
+const ELYSIUM_USDC = "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65";
+const PRESETS_BY_NET: Record<NetworkKey, typeof PRESETS> = {
+  robinhood: PRESETS,
+  elysium: [
+    { label: "Drainer approval", hint: "Unlimited USDC to a wallet", tx: { ...EXAMPLE, to: ELYSIUM_USDC } },
+    { label: "Small approval", hint: "100 USDC to a new wallet", tx: { ...EXAMPLE, to: ELYSIUM_USDC, data: `0x095ea7b3${pad("0x2222222222222222222222222222222222222222")}${pad((100_000_000).toString(16))}` } },
+  ],
+};
 const HISTORY_KEY = "heimdall.shield.history";
 const sevKind = (s: Finding["severity"]) => (s === "deny" ? "DENY" : s === "warn" ? "WARN" : "INFO") as "DENY" | "WARN" | "INFO";
 
@@ -41,6 +50,7 @@ function toWei(eth: string): string | undefined {
 export function ShieldConsole() {
   const { address } = useAccount();
   const [tx, setTx] = useState(EXAMPLE);
+  const [net, setNet] = useState<NetworkKey>("robinhood");
   const [strict, setStrict] = useState(false);
   const [denyUnlimited, setDenyUnlimited] = useState(false);
   const [maxEth, setMaxEth] = useState("");
@@ -64,7 +74,7 @@ export function ShieldConsole() {
       ...(targets.length ? { allowTargets: targets } : {}),
     };
     try {
-      const res = await fetch("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chainId: chain.id, ...tx, to: tx.to || null, policy }) });
+      const res = await fetch("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chainId: NETWORK_UI[net].chainId, ...tx, to: tx.to || null, policy }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.message ?? body.error ?? `HTTP ${res.status}`);
       setResult(body);
@@ -86,11 +96,14 @@ export function ShieldConsole() {
       <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><span className="eyebrow">Shield</span><h1 className="mt-1 text-[30px] font-bold tracking-[-0.025em]">Console</h1></div>
-          <span className="inline-flex items-center gap-2 rounded-sm border border-line bg-panel px-3 py-1 text-[13px] text-muted"><span className="size-1.5 rounded-full bg-allow" />Simulated on {chain.name}, latest block</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <NetworkSwitch value={net} onChange={(k) => { setNet(k); setTx(PRESETS_BY_NET[k][0]!.tx); setResult(null); setError(null); }} />
+            <span className="inline-flex items-center gap-2 rounded-sm border border-line bg-panel px-3 py-1 text-[13px] text-muted"><span className="size-1.5 rounded-full bg-allow" />Simulated on {NETWORK_UI[net].label}, latest block</span>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-medium text-muted">Try an example:</span>
-          {PRESETS.map((p) => (
+          {PRESETS_BY_NET[net].map((p) => (
             <button key={p.label} type="button" onClick={() => setTx(p.tx)} title={p.hint}
               className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium transition ${tx.data === p.tx.data && tx.from === p.tx.from ? "border-brand/40 bg-brand-soft text-brand" : "border-line bg-panel hover:border-line-strong"}`}>{p.label}</button>
           ))}
@@ -173,7 +186,7 @@ export function ShieldConsole() {
           <h2 id="policy" className="text-lg font-semibold">Agent policy</h2>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm">Strict mode (WARN becomes DENY)<input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="h-5 w-5 accent-violet" /></label>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm">Block all unlimited approvals<input type="checkbox" checked={denyUnlimited} onChange={(e) => setDenyUnlimited(e.target.checked)} className="h-5 w-5 accent-violet" /></label>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">Max ETH out per transaction
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium">Max {net === "elysium" ? "HYPE" : "ETH"} out per transaction
             <input className={input} placeholder="e.g. 0.05" value={maxEth} onChange={(e) => setMaxEth(e.target.value)} inputMode="decimal" />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-medium">Allowed targets (optional)

@@ -33,7 +33,19 @@ export const robinhoodChainTestnet: Chain = defineChain({
   testnet: true,
 });
 
+/** Elysium: Kinetiq's L2 on Hyperliquid (HYPE for gas). Shield checks run here too: pass chainId 99901. */
+export const elysium: Chain = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz" } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
+});
+
 export const USDG: Address = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+/** Canonical USDC on Elysium (bridged from HyperEVM). */
+export const ELYSIUM_USDC: Address = "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65";
 
 // ───────────────────────────── Shield ─────────────────────────────
 
