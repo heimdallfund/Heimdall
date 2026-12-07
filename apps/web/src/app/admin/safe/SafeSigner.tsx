@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPublicClient, encodeFunctionData, encodePacked, getAddress, http, parseAbi, size, zeroAddress, type Address, type Hex } from "viem";
-import { useAccount, useSwitchChain, useWriteContract } from "wagmi";
+import { useAccount, useDisconnect, useSwitchChain, useWriteContract } from "wagmi";
 import { ConnectButton } from "@/components/ConnectButton";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ELYSIUM_ADDRESSES, elysium, explorerAddress, explorerTx, short } from "@/lib/config";
@@ -60,6 +60,7 @@ export function SafeSigner() {
   const client = useMemo(() => createPublicClient({ chain: elysium, transport: http() }), []);
   const { address, chainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
+  const { disconnect } = useDisconnect();
   const w = useWriteContract();
   const [state, setState] = useState<Record<string, { nonce: bigint; threshold: number; owners: Address[]; hash: Hex; approved: Address[]; done: boolean } | null>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -157,8 +158,9 @@ export function SafeSigner() {
                     </span>
                   ))}
                 </div>
+                {me && <p className="flex flex-wrap items-center gap-3 text-[14px]"><span className="text-muted">Connected:</span><span className="font-mono">{me}</span><button type="button" onClick={() => disconnect()} className="text-[13px] font-medium text-brand underline">Disconnect</button></p>}
                 {!me ? <p className="text-[14px] text-muted">Connect an owner wallet to sign.</p>
-                  : !isOwner ? <p className="text-[14px] text-deny">This wallet is not an owner of the Safe.</p>
+                  : !isOwner ? <p className="text-[14px] text-deny">Connected wallet <span className="font-mono">{me}</span> is not an owner of the Safe. Switch to one of the owners above in your wallet app, then disconnect and connect again.</p>
                   : (
                     <div className="flex flex-wrap gap-3">
                       {!canExecute && !iApproved && <button type="button" disabled={!!busy} onClick={() => send(b, "approve")} className="btn btn-primary min-h-11 px-5 disabled:opacity-60">{busy === `${b.id}:approve` ? "Approving…" : "Approve (signature 1)"}</button>}
