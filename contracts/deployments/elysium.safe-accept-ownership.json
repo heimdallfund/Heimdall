@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "chainId": "99901",
+  "createdAt": 1796659319923,
+  "meta": {
+    "name": "Heimdall on Elysium: accept ownership",
+    "description": "Safe accepts ownership of HeimdallSignals, HeimdallPay, HeimdallRiskOracle and HeimdallGuardModule"
+  },
+  "transactions": [
+    {
+      "to": "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
+      "value": "0",
+      "data": "0x79ba5097"
+    },
+    {
+      "to": "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a",
+      "value": "0",
+      "data": "0x79ba5097"
+    },
+    {
+      "to": "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75",
+      "value": "0",
+      "data": "0x79ba5097"
+    },
+    {
+      "to": "0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3",
+      "value": "0",
+      "data": "0x79ba5097"
+    }
+  ]
+}

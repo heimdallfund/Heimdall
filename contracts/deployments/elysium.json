@@ -1,0 +1,16 @@
+{
+  "network": "elysium",
+  "chainId": 99901,
+  "block": "19374098",
+  "deployer": "0x10F5A07F1d315894A070e07FA88f9f5b778d10A0",
+  "adminSafe": "0xE7B4A41152882a187fF86A218b38c14AEf86328c",
+  "treasury": "0xE7B4A41152882a187fF86A218b38c14AEf86328c",
+  "shieldSigner": "0xa6ce235055039a55aa438aFFAD18F7d0Ccf092d9",
+  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+  "contracts": {
+    "HeimdallSignals": "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
+    "HeimdallPay": "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a",
+    "HeimdallRiskOracle": "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75",
+    "HeimdallGuardModule": "0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3"
+  }
+}

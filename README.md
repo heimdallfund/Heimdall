@@ -145,6 +145,18 @@ Deployed at block 122057226, verified on Sourcify and owned by a 2-of-3 Safe. Va
 
 Every address, including the 16 stock price feeds, is in [contracts/deployments/robinhood.json](contracts/deployments/robinhood.json).
 
+## Live on Elysium
+
+Shield checks accept `chainId: 99901`. Contracts on Elysium mainnet (deployed 2026-12-07, source-verified):
+
+| Contract | Address |
+| --- | --- |
+| HeimdallSignals | [`0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a`](https://elysium.kinetiq.xyz/address/0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a) |
+| HeimdallPay | [`0xbaac8f4d4a5e0b6978540fd7febd506052b6819a`](https://elysium.kinetiq.xyz/address/0xbaac8f4d4a5e0b6978540fd7febd506052b6819a) |
+| HeimdallRiskOracle | [`0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75`](https://elysium.kinetiq.xyz/address/0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75) |
+| HeimdallGuardModule | [`0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3`](https://elysium.kinetiq.xyz/address/0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3) |
+| Admin Safe (2-of-3) | [`0xE7B4A41152882a187fF86A218b38c14AEf86328c`](https://elysium.kinetiq.xyz/address/0xE7B4A41152882a187fF86A218b38c14AEf86328c) |
+
 ## License
 
 [Business Source License 1.1](LICENSE). Read it, audit it, and build on Heimdall: the SDK, MCP server, agent kit and ElizaOS plugin are free to use with Heimdall's own contracts and services. Running a competing service from this code is not allowed until 2029-11-24, when it all becomes MIT. Contract interfaces and integration helpers (`IHeimdallRisk`, `IPriceFeed`, `HeimdallRiskAware`, `ShieldGuarded`) are MIT today.

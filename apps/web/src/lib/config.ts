@@ -47,12 +47,14 @@ export const ADDRESSES = {
   guardModule: addr(process.env.NEXT_PUBLIC_GUARD_MODULE_ADDRESS),
 };
 
-/** Contracts deployed on Elysium (empty until each one is deployed there). */
+/** Heimdall on Elysium, deployed 2026-12-07 at block 19,374,098 (source-verified on the Elysium explorer). */
 export const ELYSIUM_ADDRESSES = {
-  signals: addr(process.env.NEXT_PUBLIC_ELYSIUM_SIGNALS_ADDRESS),
-  pay: addr(process.env.NEXT_PUBLIC_ELYSIUM_PAY_ADDRESS),
-  riskOracle: addr(process.env.NEXT_PUBLIC_ELYSIUM_RISK_ORACLE_ADDRESS),
-  guardModule: addr(process.env.NEXT_PUBLIC_ELYSIUM_GUARD_MODULE_ADDRESS),
+  adminSafe: "0xE7B4A41152882a187fF86A218b38c14AEf86328c" as Address,
+  usdc: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65" as Address,
+  signals: addr(process.env.NEXT_PUBLIC_ELYSIUM_SIGNALS_ADDRESS) ?? ("0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a" as Address),
+  pay: addr(process.env.NEXT_PUBLIC_ELYSIUM_PAY_ADDRESS) ?? ("0xbaac8f4d4a5e0b6978540fd7febd506052b6819a" as Address),
+  riskOracle: addr(process.env.NEXT_PUBLIC_ELYSIUM_RISK_ORACLE_ADDRESS) ?? ("0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75" as Address),
+  guardModule: addr(process.env.NEXT_PUBLIC_ELYSIUM_GUARD_MODULE_ADDRESS) ?? ("0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3" as Address),
 };
 
 export type NetworkId = "robinhood" | "elysium";

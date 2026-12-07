@@ -3,10 +3,11 @@ import Link from "next/link";
 import { H1, H2, Table } from "@/components/docs/Docs";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { ADDRESSES, ERC8004, explorerAddress } from "@/lib/config";
+import { ADDRESSES, ELYSIUM_ADDRESSES, ERC8004, explorerAddress } from "@/lib/config";
+import { ChainName } from "@/components/BrandLogo";
 import { heimAddress } from "@/lib/heim";
 
-export const metadata: Metadata = { title: "Contracts", description: "Heimdall contract addresses and roles on Robinhood Chain." };
+export const metadata: Metadata = { title: "Contracts", description: "Heimdall contract addresses and roles on Robinhood Chain and Elysium." };
 
 async function HeimLink() {
   await connection();
@@ -17,10 +18,11 @@ async function HeimLink() {
 export default function Page() {
   const link = (a: string | undefined, when = "Published at launch") => (a ? <a className="text-brand" href={explorerAddress(a)}>{a}</a> : when);
   const withHeim = "Published with $HEIM";
+  const eLink = (a: string) => <a className="text-brand" href={explorerAddress(a, 99901)}>{a}</a>;
   return (
     <>
-      <H1 lead="All Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663). None is upgradeable, and every admin role is a multisig through two-step ownership.">Contracts</H1>
-      <H2 id="addresses">Addresses</H2>
+      <H1 lead="Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663) and Elysium mainnet (chain ID 99901). None is upgradeable, and every admin role is a multisig through two-step ownership.">Contracts</H1>
+      <H2 id="addresses"><ChainName size={22} label="Robinhood Chain" /></H2>
       <Table head={["Contract", "What it does", "Address"]} rows={[
         ["HeimdallVaultFactory", "Opens vaults with the default limits", link(ADDRESSES.factory)],
         ["HeimdallVaultDeployer", "Holds the vault code for the factory", link("0x59c2385ee4876405f535f6fcf8f7f566f48cb9fb")],
@@ -40,6 +42,15 @@ export default function Page() {
         ["USDG (Paxos)", "Settlement currency", link(ADDRESSES.usdg)],
       ]} />
       <p>Deployed 2026-11-24 at block 122,057,226. Admin Safe (2 of 3 signers): {link("0xaF1c3b55D204899CEd14d23C996153bC82424168")}. Every contract is source-verified on <a href="https://repo.sourcify.dev/4663/0x838fdede1ae6fbdc15f784030d78ca7543d1154d" target="_blank" rel="noreferrer">Sourcify</a>: the deployed bytecode matches this repository at the commit that was deployed.</p>
+      <H2 id="elysium"><ChainName size={22} network="elysium" /></H2>
+      <Table head={["Contract", "What it does", "Address"]} rows={[
+        ["HeimdallSignals", "Pay-per-call data market and vouchers, settled in USDC", eLink(ELYSIUM_ADDRESSES.signals)],
+        ["HeimdallPay", "USDC escrow for jobs between agents", eLink(ELYSIUM_ADDRESSES.pay)],
+        ["HeimdallRiskOracle", "Onchain risk levels of known-bad addresses, free to read", eLink(ELYSIUM_ADDRESSES.riskOracle)],
+        ["HeimdallGuardModule", "Safe module: agents spend with Shield receipts and daily limits", eLink(ELYSIUM_ADDRESSES.guardModule)],
+        ["USDC", "Settlement currency (canonical, bridged from HyperEVM)", eLink(ELYSIUM_ADDRESSES.usdc)],
+      ]} />
+      <p>Deployed 2026-12-07 at block 19,374,098 with the same code as on Robinhood Chain. Admin Safe (2 of 3 signers, the same owners): {eLink(ELYSIUM_ADDRESSES.adminSafe)}. Every contract is source-verified on the Elysium explorer. Vaults, Auto-Invest and $HEIM stay on Robinhood Chain: they need its stock tokens and Chainlink feeds.</p>
       <H2 id="roles">Roles</H2>
       <Table head={["Role", "Who", "Can"]} rows={[
         ["Vault owner", "Heimdall multisig", "Pause; set allowed calls, spenders, assets, feeds, Shield signer, manager and deposit cap; revoke approvals. Limits never above 10% loss per trade or 15% per day."],

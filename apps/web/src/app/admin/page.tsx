@@ -10,7 +10,7 @@ export default function AdminPage() {
       <header className="flex flex-col gap-2">
         <span className="eyebrow">Operations</span>
         <h1 className="text-[36px] font-bold tracking-[-0.03em]">Admin</h1>
-        <p className="text-muted">Drainer reports, the community blocklist, Agent Arena seasons, keeper queues and product analytics. The key stays in this browser tab only. <Link href="/admin/launch" className="font-medium text-brand hover:underline">Launch-day checklist</Link></p>
+        <p className="text-muted">Drainer reports, the community blocklist, Agent Arena seasons, keeper queues and product analytics. The key stays in this browser tab only. <Link href="/admin/launch" className="font-medium text-brand hover:underline">Launch-day checklist</Link> · <Link href="/admin/safe" className="font-medium text-brand hover:underline">Safe signing (Elysium)</Link></p>
       </header>
       <AdminPanel />
     </div>

@@ -1,12 +1,12 @@
 ---
-description: Heimdall contract addresses and roles on Robinhood Chain mainnet (chain ID 4663).
+description: Heimdall contract addresses and roles on Robinhood Chain (chain ID 4663) and Elysium (chain ID 99901).
 ---
 
 # Contracts
 
-All Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663). None is upgradeable, and every admin role is a multisig through two-step ownership.
+Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663) and Elysium mainnet (chain ID 99901). None is upgradeable, and every admin role is a multisig through two-step ownership.
 
-## Addresses
+## Addresses: Robinhood Chain
 
 | Contract | What it does | Address |
 | --- | --- | --- |
@@ -27,6 +27,18 @@ All Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663). None is u
 | USDG (Paxos) | Settlement currency | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
 
 Deployed 2026-11-24 at block 122,057,226. Admin Safe (2 of 3 signers): [`0xaF1c3b55D204899CEd14d23C996153bC82424168`](https://robinhoodchain.blockscout.com/address/0xaF1c3b55D204899CEd14d23C996153bC82424168). Shield receipt signer: `0xa6ce235055039a55aa438aFFAD18F7d0Ccf092d9`. Every contract is source-verified on [Sourcify](https://repo.sourcify.dev/4663/0x838fdede1ae6fbdc15f784030d78ca7543d1154d): the deployed bytecode matches this repository at the commit that was deployed.
+
+## Addresses: Elysium
+
+| Contract | What it does | Address |
+| --- | --- | --- |
+| HeimdallSignals | Pay-per-call data market and vouchers, settled in USDC | [`0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a`](https://elysium.kinetiq.xyz/address/0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a) |
+| HeimdallPay | USDC escrow for jobs between agents | [`0xbaac8f4d4a5e0b6978540fd7febd506052b6819a`](https://elysium.kinetiq.xyz/address/0xbaac8f4d4a5e0b6978540fd7febd506052b6819a) |
+| HeimdallRiskOracle | Onchain risk levels of known-bad addresses, free to read | [`0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75`](https://elysium.kinetiq.xyz/address/0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75) |
+| HeimdallGuardModule | Safe module: agents spend with Shield receipts and daily limits | [`0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3`](https://elysium.kinetiq.xyz/address/0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3) |
+| USDC | Settlement currency (canonical, bridged from HyperEVM) | [`0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65`](https://elysium.kinetiq.xyz/address/0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65) |
+
+Deployed 2026-12-07 at block 19,374,098 with the same code as on Robinhood Chain. Admin Safe (2 of 3 signers, the same owners): [`0xE7B4A41152882a187fF86A218b38c14AEf86328c`](https://elysium.kinetiq.xyz/address/0xE7B4A41152882a187fF86A218b38c14AEf86328c). Every contract is source-verified on the Elysium explorer. Vaults, Auto-Invest and $HEIM stay on Robinhood Chain.
 
 ## Roles
 

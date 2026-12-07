@@ -60,7 +60,7 @@ export const SEARCH: SearchEntry[] = [
   { title: "Vouchers", section: "Docs · Signals", href: "/docs/signals#agents", keywords: "402 payment gasless" },
   { title: "Provider guide", section: "Docs · Signals", href: "/docs/signals#providers", keywords: "gateVoucher redeem" },
   { title: "MCP tools", section: "Docs · MCP server", href: "/docs/mcp#tools", keywords: "claude cursor" },
-  { title: "Contract addresses", section: "Docs · Contracts", href: "/docs/contracts#addresses", keywords: "factory signals heim" },
+  { title: "Contract addresses", section: "Docs · Contracts", href: "/docs/contracts#addresses", keywords: "factory signals heim elysium" },
   { title: "Wallet Check & Watch", section: "Docs · Products", href: "/docs/wallet-check", keywords: "approvals revoke watch notifications push" },
   { title: "Pay lifecycle", section: "Docs · Heimdall Pay", href: "/docs/pay#lifecycle", keywords: "escrow dispute arbiter refund release" },
   { title: "Auto-Invest contract", section: "Docs · Auto-Invest", href: "/docs/auto-invest", keywords: "dca keeper plan slippage chainlink" },
