@@ -22,7 +22,6 @@ All Heimdall contracts run on Robinhood Chain mainnet (chain ID 4663). None is u
 | HeimdallStaking | Stake $HEIM, earn USDG | [`0x2f23c62e48e1099f16eb41e0e728065fee4c1953`](https://robinhoodchain.blockscout.com/address/0x2f23c62e48e1099f16eb41e0e728065fee4c1953) |
 | HeimdallFeeSplitter | Splits protocol fees between stakers and the treasury | [`0x8d3c0d6874a54cde3342031271fbdaf2c49371d3`](https://robinhoodchain.blockscout.com/address/0x8d3c0d6874a54cde3342031271fbdaf2c49371d3) |
 | HeimdallHolderBalance | $HEIM held plus staked, for holder benefits | [`0x185b29b0015d4dc5e658d6bb3f81eba8240c70a3`](https://robinhoodchain.blockscout.com/address/0x185b29b0015d4dc5e658d6bb3f81eba8240c70a3) |
-| $HEIM | The Heimdall token, launched on Pons | [`0xe74C9ce171Bf1f5a851F9dDA762F023B97C7c868`](https://robinhoodchain.blockscout.com/address/0xe74C9ce171Bf1f5a851F9dDA762F023B97C7c868) |
 | ERC-8004 Identity Registry | Official agent identities (not Heimdall's) | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 | ERC-8004 Reputation Registry | Where Heimdall publishes agent scores (not Heimdall's) | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` |
 | USDG (Paxos) | Settlement currency | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |

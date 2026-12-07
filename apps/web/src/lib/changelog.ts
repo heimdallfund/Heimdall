@@ -8,7 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
     title: "$HEIM is live",
     summary: "$HEIM launched on Pons. Holding 5,000,000 makes Heimdall cheaper to use, and staking it earns USDG from Heimdall fees.",
     changes: [
-      { tag: "Contracts", text: "$HEIM launched on Pons (0xe74C9ce171Bf1f5a851F9dDA762F023B97C7c868). The dev wallet burned every token it bought at launch two minutes later." },
+      { tag: "Contracts", text: "$HEIM launched on Pons. The dev wallet burned every token it bought at launch two minutes later." },
       { tag: "Contracts", text: "Staking, the fee splitter (50% of fees to stakers, paid in USDG) and the holder balance are deployed and source-verified on Sourcify." },
       { tag: "Web", text: "The $HEIM page shows the contract address, price, market cap, holders and staked supply live; Stake is open." },
     ],
