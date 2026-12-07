@@ -20,6 +20,18 @@ export const robinhoodChain = defineChain({
   blockExplorers: { default: { name: "Blockscout", url: "https://robinhoodchain.blockscout.com" } },
 });
 
+/** Elysium (Kinetiq L2 on Hyperliquid): Heimdall's second network. Only the Risk Oracle sync runs here. */
+export const elysiumChain = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz" } },
+});
+/** HeimdallRiskOracle on Elysium, deployed 2026-12-07 at block 19,374,098; owned by the Elysium admin Safe. */
+export const ELYSIUM_RISK_ORACLE: Address = "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75";
+export const ELYSIUM_DEPLOY_BLOCK = 19_374_098n;
+
 export type State = {
   active: string[];
   lastBlock: string | null;
@@ -162,6 +174,16 @@ export async function runOnce(env: Env, state: State, log: (s: string) => void =
     await step("Risk Oracle sync", async () => {
       const r = await riskSync(wallet(env.RISK_REPORTER_KEY!), client as never, getAddress(env.RISK_ORACLE!), shield, fromBlock);
       if (r.changed) await send(`🛡 Risk Oracle updated\n${r.changed} address(es) written onchain (${r.listed} on Shield's list)`);
+    }, true);
+    // the same list to the oracle on Elysium (same reporter key; it pays gas in HYPE there)
+    if (env.ELYSIUM_RISK_ORACLE !== "off") await step("Risk Oracle sync (Elysium)", async () => {
+      const urls = [env.RPC_URL_ELYSIUM, elysiumChain.rpcUrls.default.http[0]].filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+      const transport = () => (urls.length > 1 ? fallback(urls.map((u) => http(u, { timeout: 8_000 })), { retryCount: 0 }) : http(urls[0]));
+      const ely = createPublicClient({ chain: elysiumChain, transport: transport() });
+      const w = createWalletClient({ chain: elysiumChain, transport: transport(), account: privateKeyToAccount(env.RISK_REPORTER_KEY as `0x${string}`) });
+      const oracle = getAddress(env.ELYSIUM_RISK_ORACLE || ELYSIUM_RISK_ORACLE);
+      const r = await riskSync(w, ely as never, oracle, shield, ELYSIUM_DEPLOY_BLOCK);
+      if (r.changed) await send(`🛡 Risk Oracle updated on Elysium\n${r.changed} address(es) written onchain (${r.listed} on Shield's list)`);
     }, true);
   }
 
