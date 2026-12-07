@@ -79,7 +79,7 @@ export function SafeSigner() {
         const t = toSafeTx(b.calls);
         const hash = await client.readContract({ address: b.safe, abi: SAFE, functionName: "getTransactionHash", args: [t.to, 0n, t.data, t.operation, 0n, 0n, 0n, zeroAddress, zeroAddress, nonce] });
         const marks = await Promise.all(owners.map((o) => client.readContract({ address: b.safe, abi: SAFE, functionName: "approvedHashes", args: [o, hash] })));
-        next[b.id] = { nonce, threshold: Number(threshold), owners: owners.map(getAddress), hash, approved: owners.filter((_, i) => marks[i]! > 0n).map(getAddress), done };
+        next[b.id] = { nonce, threshold: Number(threshold), owners: owners.map((o) => getAddress(o)), hash, approved: owners.filter((_, i) => marks[i]! > 0n).map((o) => getAddress(o)), done };
       } catch { next[b.id] = null; }
     }
     setState(next);
