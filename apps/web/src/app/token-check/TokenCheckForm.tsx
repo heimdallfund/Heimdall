@@ -5,7 +5,7 @@ import { track } from "@/lib/track";
 import { NetworkSwitch, type NetworkKey } from "@/components/NetworkSwitch";
 
 /** Paste a token contract address; the report page runs the simulation. */
-export function TokenCheckForm({ compact = false, initial = "", network = "robinhood" }: { compact?: boolean; initial?: string; network?: NetworkKey }) {
+export function TokenCheckForm({ compact = false, initial = "", network = "elysium" }: { compact?: boolean; initial?: string; network?: NetworkKey }) {
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const [net, setNet] = useState<NetworkKey>(network);
@@ -14,7 +14,7 @@ export function TokenCheckForm({ compact = false, initial = "", network = "robin
     const v = q.trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(v)) { setErr("Paste a token contract address (0x + 40 hex characters)."); return; }
     track("token_check");
-    router.push(`/token-check/${v}${net === "elysium" ? "?chain=elysium" : ""}`);
+    router.push(`/token-check/${v}?chain=${net}`);
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); go(); }} className={`flex w-full flex-col gap-3 ${compact ? "" : "max-w-[640px]"}`}>

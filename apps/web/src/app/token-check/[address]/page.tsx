@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getAddress, isAddress } from "viem";
 import { ScanLoader } from "@/components/Motif";
-import { explorerAddress, short } from "@/lib/config";
+import { elysium, explorerAddress, robinhoodChain, short } from "@/lib/config";
 import { fetchTokenCheck, legState, VERDICT_HEAD, type Leg, type TokenReport } from "@/lib/tokencheck";
 import { TokenCheckForm } from "../TokenCheckForm";
 import { WatchButton } from "@/components/WatchButton";
@@ -21,7 +21,18 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
 }
 
 type SP = Promise<{ chain?: string | string[] }>;
-const netOf = (v?: string | string[]) => ((Array.isArray(v) ? v[0] : v) === "elysium" ? "elysium" : "robinhood") as "robinhood" | "elysium";
+type Net = "robinhood" | "elysium";
+/** ?chain=elysium|robinhood wins; without it, the chain that has the contract (Elysium first), so older links to Robinhood Chain tokens keep working. */
+async function netOf(v: string | string[] | undefined, address: string): Promise<Net> {
+  const q = Array.isArray(v) ? v[0] : v;
+  if (q === "elysium" || q === "robinhood") return q;
+  const has = async (url: string) => {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getCode", params: [address, "latest"] }), signal: AbortSignal.timeout(4_000), cache: "no-store" }).then((x) => x.json()).catch(() => null) as { result?: string } | null;
+    return !!r?.result && r.result !== "0x";
+  };
+  const [ely, rh] = await Promise.all([has(elysium.rpcUrls.default.http[0]!), has(robinhoodChain.rpcUrls.default.http[0]!)]);
+  return rh && !ely ? "robinhood" : "elysium";
+}
 
 export default function Page({ params, searchParams }: { params: Promise<{ address: string }>; searchParams: SP }) {
   return (
@@ -85,7 +96,7 @@ async function Content({ params, searchParams }: { params: Promise<{ address: st
   if (!isAddress(address)) notFound();
   const a = getAddress(address);
   await connection();
-  const net = netOf((await searchParams).chain);
+  const net = await netOf((await searchParams).chain, a);
   const ely = net === "elysium";
   const cid = ely ? 99901 : undefined;
   const ex = (x: string) => explorerAddress(x, cid);

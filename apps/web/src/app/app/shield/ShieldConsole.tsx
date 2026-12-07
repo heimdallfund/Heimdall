@@ -49,8 +49,8 @@ function toWei(eth: string): string | undefined {
 
 export function ShieldConsole() {
   const { address } = useAccount();
-  const [tx, setTx] = useState(EXAMPLE);
-  const [net, setNet] = useState<NetworkKey>("robinhood");
+  const [tx, setTx] = useState(PRESETS_BY_NET.elysium[0]!.tx);
+  const [net, setNet] = useState<NetworkKey>("elysium");
   const [strict, setStrict] = useState(false);
   const [denyUnlimited, setDenyUnlimited] = useState(false);
   const [maxEth, setMaxEth] = useState("");

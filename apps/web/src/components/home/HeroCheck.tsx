@@ -30,7 +30,7 @@ export function HeroCheck() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<{ r: Result; mode: "tx" | "address" } | null>(null);
-  const [net, setNet] = useState<NetworkKey>("robinhood");
+  const [net, setNet] = useState<NetworkKey>("elysium");
 
   async function run(input = q, network: NetworkKey = net) {
     const v = input.trim();

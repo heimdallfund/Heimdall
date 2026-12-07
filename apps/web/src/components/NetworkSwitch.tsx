@@ -7,9 +7,11 @@
 export type NetworkKey = "robinhood" | "elysium";
 
 export const NETWORK_UI: Record<NetworkKey, { label: string; logo: string; chainId: number; stable: string; stableSymbol: string; round?: boolean }> = {
-  robinhood: { label: "Robinhood Chain", logo: "/logos/robinhood-badge.svg", chainId: process.env.NEXT_PUBLIC_CHAIN === "testnet" ? 46630 : 4663, stable: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", stableSymbol: "USDG" },
   elysium: { label: "Elysium", logo: "/logos/elysium.svg", chainId: 99901, stable: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", stableSymbol: "USDC", round: true },
+  robinhood: { label: "Robinhood Chain", logo: "/logos/robinhood-badge.svg", chainId: process.env.NEXT_PUBLIC_CHAIN === "testnet" ? 46630 : 4663, stable: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", stableSymbol: "USDG" },
 };
+/** The network every picker starts on. */
+export const DEFAULT_NETWORK: NetworkKey = "elysium";
 
 export function NetworkSwitch({ value, onChange, className = "", compact = false }: { value: NetworkKey; onChange: (n: NetworkKey) => void; className?: string; compact?: boolean }) {
   return (

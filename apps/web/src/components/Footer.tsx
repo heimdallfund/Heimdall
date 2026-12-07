@@ -29,7 +29,7 @@ export function Footer() {
       <div className="mx-auto mt-16 flex max-w-[1280px] flex-wrap justify-between gap-12 border-t border-paper/15 px-6 pb-10 pt-12">
         <div className="flex max-w-xs flex-col gap-4">
           <Logo size={28} light />
-          <span className="text-sm leading-relaxed text-paper/65">The guardian layer for onchain agents on Robinhood Chain and Elysium.</span>
+          <span className="text-sm leading-relaxed text-paper/65">The guardian layer for onchain agents on Elysium and Robinhood Chain.</span>
           <StatusPill />
           <div className="flex gap-2">
               {social.map((s) => (
@@ -50,7 +50,7 @@ export function Footer() {
       </div>
       <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-3 border-t border-paper/15 px-6 py-5 font-mono text-[11px] uppercase tracking-[0.1em] text-paper/60">
         <span className="flex flex-wrap gap-x-4 gap-y-2"><span>© 2026 Heimdall · Not investment advice</span>{legal.map(([href, label]) => <Link key={href} href={href} className="hover:text-paper hover:underline hover:underline-offset-4">{label}</Link>)}</span>
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="inline-flex items-center gap-2"><BrandLogo name="robinhood" size={16} />Robinhood Chain · 4663</span><span className="inline-flex items-center gap-2"><span className="inline-flex rounded-full bg-paper p-px"><BrandLogo name="elysium" size={15} /></span>Elysium · 99901</span></span>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="inline-flex items-center gap-2"><span className="inline-flex rounded-full bg-paper p-px"><BrandLogo name="elysium" size={15} /></span>Elysium · 99901</span><span className="inline-flex items-center gap-2"><BrandLogo name="robinhood" size={16} />Robinhood Chain · 4663</span></span>
       </div>
     </footer>
   );
