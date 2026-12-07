@@ -157,7 +157,7 @@ describe("$HEIM holder quota", () => {
   it("gives holders a 5x free daily quota", async () => {
     const HEIM = "0x9999999999999999999999999999999999999999";
     const holder = { ...okClient, readContract: async (a: { address: string; functionName: string }) => (a.address === HEIM ? 10n ** 24n : (okClient as any).readContract(a)) } as unknown as PublicClient;
-    const e = { SHIELD_FREE_RPM: "1000", SHIELD_FREE_DAILY: "1", HEIM_ADDRESS: HEIM, HEIM_HOLDER_MIN: "1000" } as NodeJS.ProcessEnv;
+    const e = { SHIELD_FREE_RPM: "1000", SHIELD_FREE_DAILY: "1", HEIM_ADDRESS_ELYSIUM: HEIM, HEIM_HOLDER_MIN: "1000" } as NodeJS.ProcessEnv;
     const a = buildApp({ env: e, getClient: () => holder, store: new MemoryStore(), limits: limitsFromEnv(e), log: () => {} });
     for (let i = 0; i < 5; i++) expect((await post(a)).status).toBe(200);
     expect((await post(a)).status).toBe(429);

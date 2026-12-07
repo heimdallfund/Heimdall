@@ -8,16 +8,14 @@ import { heimAddress } from "@/lib/heim";
 import { readHeimMarket } from "@/lib/heimMarket";
 
 import { LogoRow } from "@/components/BrandLogo";
-import { Providers } from "@/components/Providers";
-import { YourPerks } from "./YourPerks";
-import { ADDRESSES } from "@/lib/config";
+import { HEIM_CHAIN } from "@/lib/heim";
 export const metadata: Metadata = { title: "$HEIM", description: "The Heimdall token: holding it makes the guardian cheaper to use." };
 
 const rows: [string, string, string][] = [
   ["Free Shield checks per wallet", "1,000 / day", "5,000 / day"],
   ["Signals split for providers", "90 / 10", "95 / 5"],
   ["Vault fee paid by depositors", "15% of profit", "12.5% of profit"],
-  ["Share of protocol fees", "—", "Stake to earn USDG"],
+  ["Share of protocol fees", "—", "Stake to earn USDC"],
   ["Leaderboard", "Standard listing", "Guardian badge"],
 ];
 
@@ -34,8 +32,8 @@ async function HeimCA() {
   if (!a) return <p className="mt-2 font-mono text-[15px]">Appears here automatically at launch.</p>;
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <p className="break-all font-mono text-[15px]"><a className="hover:text-brand" href={explorerAddress(a)}>{a}</a></p>
-      <p className="text-[14px] text-muted">Same rules as every token: <a className="font-semibold text-ink underline hover:text-brand" href={`/token-check/${a}`}>$HEIM&apos;s own Token Check</a> · trade it on <a className="font-semibold text-ink underline hover:text-brand" href={`https://ponsfamily.com/launchpad/${a}`} target="_blank" rel="noopener">Pons</a> · <a className="font-semibold text-ink underline hover:text-brand" href="/how-to-buy">How to buy</a></p>
+      <p className="break-all font-mono text-[15px]"><a className="hover:text-brand" href={explorerAddress(a, HEIM_CHAIN.id)}>{a}</a></p>
+      <p className="text-[14px] text-muted">Same rules as every token: <a className="font-semibold text-ink underline hover:text-brand" href={`/token-check/${a}?chain=elysium`}>$HEIM&apos;s own Token Check</a> · launched on <a className="font-semibold text-ink underline hover:text-brand" href="https://montramarkets.xyz" target="_blank" rel="noopener">Montra</a> · <a className="font-semibold text-ink underline hover:text-brand" href="/how-to-buy">How to buy</a></p>
     </div>
   );
 }
@@ -49,7 +47,7 @@ async function Market() {
   const m = await readHeimMarket().catch(() => null);
   if (!m) return null;
   const cells: [string, string, string?][] = [
-    ["Price", m.priceUsd !== null ? usdFmt(m.priceUsd) : "—", m.priceEth !== null ? `${m.priceEth.toPrecision(3)} ETH` : undefined],
+    ["Price", m.priceUsd !== null ? usdFmt(m.priceUsd) : "—", m.priceEth !== null ? `${m.priceEth.toPrecision(3)} HYPE` : undefined],
     ["Market cap", m.marketCapUsd !== null ? usdFmt(m.marketCapUsd) : "—", "circulating supply"],
     ["Holders", m.holders !== null ? m.holders.toLocaleString("en-US") : "—", m.verdict ? `Token Check: ${m.verdict}` : undefined],
     ["Staked", m.staked !== null ? bigFmt(m.staked) : "—", m.staked !== null && m.circulating ? `${((m.staked / m.circulating) * 100).toFixed(2)}% of supply` : "$HEIM"],
@@ -57,7 +55,7 @@ async function Market() {
   return (
     <section aria-labelledby="market" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><h2 id="market" className="display text-[35px]">Market</h2>
-        <p className="text-[13px] text-muted">Live from Robinhood Chain · price from {m.graduated ? "the Uniswap pool" : "the Pons bonding curve"}, ETH/USD from Chainlink</p></div>
+        <p className="text-[13px] text-muted">Live from Elysium · price from its Uniswap v4 pool, HYPE/USD from the USDC/WHYPE pool</p></div>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {cells.map(([k, v, sub]) => <div key={k} className="bg-panel p-5"><dt className="text-[13px] text-muted">{k}</dt><dd className="mt-1.5 font-mono text-[20px]">{v}</dd>{sub && <dd className="mt-0.5 text-[12.5px] text-muted">{sub}</dd>}</div>)}
       </dl>
@@ -95,12 +93,12 @@ export default function TokenPage() {
         <img src="/brand-3d.webp" alt="" width={84} height={102} className="float-3d" />
         <span className="eyebrow">Token</span>
         <h1 className="text-[55px] md:text-[73px]">$HEIM</h1>
-        <p className="max-w-[560px] text-[18px] leading-relaxed text-muted">The Heimdall token. Hold it and the guardian is cheaper to use. Stake it and you earn a share of protocol fees, paid in USDG. No lock-up.</p>
-        <LogoRow className="mt-1" items={[{ token: "HEIM", label: "$HEIM" }, { token: "USDG", label: "Fees in USDG" }, { brand: "robinhood", label: "Robinhood Chain" }]} />
+        <p className="max-w-[560px] text-[18px] leading-relaxed text-muted">The Heimdall token. Hold it and the guardian is cheaper to use. Stake it and you earn a share of protocol fees, paid in USDC. No lock-up.</p>
+        <LogoRow className="mt-1" items={[{ token: "HEIM", label: "$HEIM" }, { token: "USDC", label: "Fees in USDC" }, { brand: "elysium", label: "Elysium" }]} />
       </header>
 
       <section className="card p-6">
-        <h2 className="text-[13px] font-semibold text-muted">Contract address · Robinhood Chain</h2>
+        <h2 className="text-[13px] font-semibold text-muted">Contract address · Elysium</h2>
         <Suspense fallback={<p className="mt-2 font-mono text-[15px] text-muted">…</p>}><HeimCA /></Suspense>
       </section>
 
@@ -121,12 +119,11 @@ export default function TokenPage() {
           </table>
         </div>
         <p className="text-center text-[14px] text-muted">The balance is checked onchain, in the wallet that uses the benefit, at the moment it applies. Staked $HEIM counts too.</p>
-        {ADDRESSES.heim && <Providers><YourPerks heim={ADDRESSES.heim} holder={ADDRESSES.heimHolder} staking={ADDRESSES.staking} /></Providers>}
       </section>
 
       <section aria-labelledby="value" className="flex flex-col gap-6">
         <div className="text-center"><span className="eyebrow">Real yield</span><h2 id="value" className="display mt-2 text-[46px]">Where staking rewards come from</h2>
-          <p className="mx-auto mt-3 max-w-[600px] leading-relaxed text-muted">No emissions. Every reward is a fee someone paid in USDG: vaults, Signals, Pay, Auto-Invest and the Shield API all pay into one fee splitter. Once a day the fee splitter sends 50% to $HEIM stakers (the contract caps it at 80%) and the rest to the treasury.</p></div>
+          <p className="mx-auto mt-3 max-w-[600px] leading-relaxed text-muted">No emissions. Every reward is a fee someone paid: vaults, Signals, Pay, Auto-Invest and the Shield API all pay into one fee splitter. Once a day the fee splitter sends 50% to $HEIM stakers (the contract caps it at 80%) and the rest to the treasury.</p></div>
         <div className="overflow-x-auto rounded-xl border border-line bg-panel">
           <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
             <thead><tr className="bg-ice text-[13px]"><th scope="col" className="px-6 py-4 font-semibold">Product</th><th scope="col" className="px-6 py-4 font-semibold">Fee</th><th scope="col" className="px-6 py-4 font-semibold text-muted">Note</th></tr></thead>
@@ -139,7 +136,7 @@ export default function TokenPage() {
 
       <section aria-labelledby="supply" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3"><h2 id="supply" className="display text-[35px]">Supply</h2>
-          <p className="text-[13px] text-muted">Live from Robinhood Chain · API: <a className="font-mono text-brand hover:underline" href="/api/heim/supply">/api/heim/supply</a></p></div>
+          <p className="text-[13px] text-muted">Live from Elysium · API: <a className="font-mono text-brand hover:underline" href="/api/heim/supply">/api/heim/supply</a></p></div>
         <Suspense fallback={<div className="h-[94px] animate-pulse rounded-xl border border-line bg-ice" />}><Supply /></Suspense>
       </section>
 

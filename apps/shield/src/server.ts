@@ -294,13 +294,13 @@ export function buildApp(opts: AppOptions = {}) {
   /** $HEIM holders get a larger free quota. HEIM_HOLDER_ADDRESS (HeimdallHolderBalance: held + staked) is preferred over
    *  HEIM_ADDRESS (held only). HEIM_HOLDER_MIN in raw units with 18 decimals, HEIM_QUOTA_MULTIPLIER. */
   async function holderMultiplier(wallet: string): Promise<number> {
-    // HeimdallHolderBalance once deployed; until then $HEIM itself, found on its own when it launches
-    const heim = env.HEIM_HOLDER_ADDRESS || (await heimToken(store, getClient(4663), logsClient, env.HEIM_ADDRESS && isAddress(env.HEIM_ADDRESS) ? env.HEIM_ADDRESS : undefined).catch(() => null));
+    // $HEIM lives on Elysium: HeimdallHolderBalance there once deployed; until then $HEIM itself, found on its own when it launches on Montra
+    const heim = env.HEIM_HOLDER_ADDRESS_ELYSIUM || (await heimToken(store, getClient(99901), env.HEIM_ADDRESS_ELYSIUM && isAddress(env.HEIM_ADDRESS_ELYSIUM) ? env.HEIM_ADDRESS_ELYSIUM : undefined).catch(() => null));
     if (!heim || !isAddress(heim)) return 1;
     const key = `heim:${wallet.toLowerCase()}`;
     let bal = await store.fetch(key).catch(() => null);
     if (bal === null) {
-      const b = await getClient(4663).readContract({ address: heim as `0x${string}`, abi: [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }], functionName: "balanceOf", args: [wallet as `0x${string}`] }).catch(() => 0n);
+      const b = await getClient(99901).readContract({ address: heim as `0x${string}`, abi: [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }], functionName: "balanceOf", args: [wallet as `0x${string}`] }).catch(() => 0n);
       bal = (b as bigint).toString();
       await store.put(key, bal, 600).catch(() => {});
     }

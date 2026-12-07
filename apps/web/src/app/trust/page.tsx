@@ -67,7 +67,7 @@ async function history() {
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 first:border-t-0"><span className="text-[14px] text-muted">{k}</span><span className="text-[14px]">{children}</span></div>;
 }
-const Addr = ({ a }: { a?: string }) => (a ? <a href={explorerAddress(a)} className="font-mono hover:text-brand">{short(a)}</a> : <span className="text-muted">Published at launch</span>);
+const Addr = ({ a, chainId }: { a?: string; chainId?: number }) => (a ? <a href={explorerAddress(a, chainId)} className="font-mono hover:text-brand">{short(a)}</a> : <span className="text-muted">Published at launch</span>);
 
 async function Live() {
   await connection(); // live status is per request
@@ -91,7 +91,7 @@ async function Live() {
         <Row k="HeimdallAutoInvest"><Addr a={ADDRESSES.autoInvest} /></Row>
         <Row k="HeimdallStaking"><Addr a={ADDRESSES.staking} /></Row>
         <Row k="HeimdallFeeSplitter"><Addr a={ADDRESSES.splitter} /></Row>
-        <Row k="$HEIM"><Addr a={heim} /></Row>
+        <Row k="$HEIM (Elysium)"><Addr a={heim} chainId={99901} /></Row>
         <Row k="USDG (Paxos)"><Addr a={ADDRESSES.usdg} /></Row>
         <Row k="Shield receipt signer"><Addr a={signer?.address} /></Row>
       </section>

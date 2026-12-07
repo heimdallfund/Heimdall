@@ -1,7 +1,6 @@
 import { erc20Abi, formatUnits, getAddress, isAddress, type Address } from "viem";
-import { ADDRESSES } from "./config";
-import { client } from "./reads";
-import { heimAddress } from "./heim";
+import { ELYSIUM_ADDRESSES } from "./config";
+import { heimAddress, heimClient as client } from "./heim";
 
 const DEAD = "0x000000000000000000000000000000000000dEaD" as Address;
 
@@ -14,7 +13,7 @@ export interface HeimSupply {
   staked: string | null; nonCirculating: { address: Address; balance: string }[]; updated: string;
 }
 
-/** $HEIM supply read from Robinhood Chain. Total = minted − burned (dead address); circulating = total − listed wallets. */
+/** $HEIM supply read from Elysium. Total = minted − burned (dead address); circulating = total − listed wallets. */
 export async function readHeimSupply(): Promise<HeimSupply | null> {
   const token = await heimAddress();
   if (!token) return null;
@@ -23,7 +22,7 @@ export async function readHeimSupply(): Promise<HeimSupply | null> {
   const bal = (a: Address) => client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [a] });
   const [minted, decimals, burned, staked, ...held] = await Promise.all([
     read("totalSupply") as Promise<bigint>, read("decimals") as Promise<number>, bal(DEAD),
-    ADDRESSES.staking ? bal(ADDRESSES.staking) : Promise.resolve(null), ...excluded.map(bal),
+    ELYSIUM_ADDRESSES.staking ? bal(ELYSIUM_ADDRESSES.staking) : Promise.resolve(null), ...excluded.map(bal),
   ]);
   const total = minted - burned;
   const locked = held.reduce((s, b) => s + b, 0n);

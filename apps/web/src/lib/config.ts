@@ -55,6 +55,11 @@ export const ELYSIUM_ADDRESSES = {
   pay: addr(process.env.NEXT_PUBLIC_ELYSIUM_PAY_ADDRESS) ?? ("0xbaac8f4d4a5e0b6978540fd7febd506052b6819a" as Address),
   riskOracle: addr(process.env.NEXT_PUBLIC_ELYSIUM_RISK_ORACLE_ADDRESS) ?? ("0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75" as Address),
   guardModule: addr(process.env.NEXT_PUBLIC_ELYSIUM_GUARD_MODULE_ADDRESS) ?? ("0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3" as Address),
+  /** $HEIM staking set on Elysium: deployed after $HEIM launches there */
+  staking: addr(process.env.NEXT_PUBLIC_ELYSIUM_STAKING_ADDRESS),
+  splitter: addr(process.env.NEXT_PUBLIC_ELYSIUM_SPLITTER_ADDRESS),
+  heimHolder: addr(process.env.NEXT_PUBLIC_ELYSIUM_HEIM_HOLDER_ADDRESS),
+  whype: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81" as Address,
 };
 
 export type NetworkId = "robinhood" | "elysium";

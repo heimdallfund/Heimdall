@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { chain } from "@/lib/config";
+import { elysium as chain } from "@/lib/config";
 
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 
-/** One click: the browser wallet adds Robinhood Chain (or switches to it if it already knows it). */
+/** One click: the browser wallet adds Elysium (or switches to it if it already knows it). */
 export function AddChain() {
   const [msg, setMsg] = useState<string | null>(null);
   async function add() {
@@ -13,17 +13,17 @@ export function AddChain() {
     const id = `0x${chain.id.toString(16)}`;
     try {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: id }] });
-      setMsg("Robinhood Chain is selected in your wallet.");
+      setMsg("Elysium is selected in your wallet.");
     } catch {
       try {
-        await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
-        setMsg("Robinhood Chain was added to your wallet.");
+        await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: ["https://rpc.elysium.kinetiq.xyz"], blockExplorerUrls: ["https://elysium.kinetiq.xyz"] }] });
+        setMsg("Elysium was added to your wallet.");
       } catch { setMsg("Cancelled in the wallet. You can also add it by hand with the details below."); }
     }
   }
   return (
     <div className="flex flex-col items-start gap-2">
-      <button type="button" onClick={add} className="btn btn-primary min-h-11 px-5">Add Robinhood Chain to my wallet</button>
+      <button type="button" onClick={add} className="btn btn-primary min-h-11 px-5">Add Elysium to my wallet</button>
       {msg && <p role="status" className="text-[14px] text-muted">{msg}</p>}
     </div>
   );
