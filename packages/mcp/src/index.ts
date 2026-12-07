@@ -5,7 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import {
-  createPublicClient, createWalletClient, encodeFunctionData, formatUnits, http, isAddress, isHash, maxUint256, parseAbi,
+  createPublicClient, defineChain, createWalletClient, encodeFunctionData, formatUnits, http, isAddress, isHash, maxUint256, parseAbi,
   type Address, type Hex, type PublicClient,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
@@ -122,7 +122,7 @@ export function buildServer(d: Deps) {
     const [code, board, check] = await Promise.allSettled([
       d.client.getCode({ address: target }),
       d.shield.threats(),
-      d.shield.check({ chainId: d.chainId, from: probe, to: USDG, data }, undefined, { probe: true }),
+      d.shield.check({ chainId: d.chainId, from: probe, to: d.chainId === 99901 ? "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65" : USDG, data }, undefined, { probe: true }),
     ]);
     const lines = [`Address ${target}`];
     if (code.status === "fulfilled") lines.push(`Type: ${(code.value ?? "0x").length > 2 ? "contract" : "wallet (EOA): approving a wallet is how drainers work"}`);
@@ -491,6 +491,8 @@ export function buildServer(d: Deps) {
 }
 
 export function depsFromEnv(env: NodeJS.ProcessEnv = process.env): Deps {
+  // HEIMDALL_CHAIN=elysium: Shield checks and contracts on Elysium (chain 99901); vault tools stay on Robinhood Chain only
+  if (env.HEIMDALL_CHAIN === "elysium") return elysiumDeps(env);
   const chain = env.HEIMDALL_CHAIN === "testnet" ? robinhoodChainTestnet : robinhoodChain;
   const main = chain.id === HEIMDALL_MAINNET.chainId;
   // Keyless: with HEIMDALL_X402_PRIVATE_KEY the server pays per call in USDG (x402) once the free limit is used,
@@ -509,6 +511,25 @@ export function depsFromEnv(env: NodeJS.ProcessEnv = process.env): Deps {
     factory: (env.HEIMDALL_FACTORY_ADDRESS ?? (main ? HEIMDALL_MAINNET.vaultFactory : undefined)) as Address | undefined,
     pay: (env.HEIMDALL_PAY_ADDRESS ?? (main ? HEIMDALL_MAINNET.pay : undefined)) as Address | undefined,
     riskOracle: (env.HEIMDALL_RISK_ORACLE_ADDRESS ?? (main ? HEIMDALL_MAINNET.riskOracle : undefined)) as Address | undefined,
+    webUrl: (env.HEIMDALL_WEB_URL ?? "https://heimdall.fund").replace(/\/$/, ""),
+  };
+}
+
+/** Elysium (Kinetiq L2 on Hyperliquid, HYPE for gas), deployed 2026-12-07; addresses as in the SDK's HEIMDALL_ELYSIUM. */
+const elysium = defineChain({
+  id: 99901, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: "https://elysium.kinetiq.xyz" } },
+});
+function elysiumDeps(env: NodeJS.ProcessEnv): Deps {
+  return {
+    shield: new HeimdallShield({ baseUrl: env.HEIMDALL_API_URL, apiKey: env.HEIMDALL_API_KEY }),
+    client: createPublicClient({ chain: elysium, transport: http(env.RPC_URL) }) as PublicClient,
+    chainId: elysium.id,
+    signals: (env.HEIMDALL_SIGNALS_ADDRESS ?? "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a") as Address,
+    factory: env.HEIMDALL_FACTORY_ADDRESS as Address | undefined,
+    pay: (env.HEIMDALL_PAY_ADDRESS ?? "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a") as Address,
+    riskOracle: (env.HEIMDALL_RISK_ORACLE_ADDRESS ?? "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75") as Address,
     webUrl: (env.HEIMDALL_WEB_URL ?? "https://heimdall.fund").replace(/\/$/, ""),
   };
 }

@@ -39,3 +39,16 @@ export const HEIMDALL_MAINNET = {
   },
 
 } as const;
+
+/** Heimdall contracts on Elysium mainnet (chain 99901), deployed 2026-12-07 at block 19,374,098. Source-verified on the Elysium explorer. */
+export const HEIMDALL_ELYSIUM = {
+  chainId: 99901,
+  deployBlock: 19_374_098n,
+  adminSafe: "0xE7B4A41152882a187fF86A218b38c14AEf86328c",
+  shieldSigner: "0xa6ce235055039a55aa438aFFAD18F7d0Ccf092d9",
+  usdc: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+  signals: "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
+  pay: "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a",
+  riskOracle: "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75",
+  guardModule: "0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3",
+} as const;

@@ -144,7 +144,7 @@ The server ships instructions that tell the model to check before every send and
 | `HEIMDALL_API_KEY` | Shield API key. Optional: without one you get the free tier. |
 | `HEIMDALL_API_URL` | Defaults to the public Shield API. |
 | `HEIMDALL_WEB_URL` | Base for share links and profiles. |
-| `HEIMDALL_CHAIN` | `mainnet` (default) or `testnet`. |
+| `HEIMDALL_CHAIN` | `elysium` (Elysium, chain 99901), `mainnet` (Robinhood Chain, default) or `testnet`. Vault tools run on Robinhood Chain only. |
 | `RPC_URL` | Robinhood Chain RPC for reads. |
 | `HEIMDALL_SIGNALS_ADDRESS` / `HEIMDALL_FACTORY_ADDRESS` | Contract addresses for the signal and vault tools. |
 

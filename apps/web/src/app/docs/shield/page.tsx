@@ -14,7 +14,7 @@ Authorization: Bearer hd_live_…        (optional on the free plan)
 Content-Type: application/json
 
 {
-  "chainId": 4663,                      // 4663 Robinhood Chain · 99901 Elysium
+  "chainId": 99901,                     // 99901 Elysium · 4663 Robinhood Chain
   "from": "0xAgentWallet",
   "to": "0xTargetContract",            // null to deploy a contract
   "data": "0x…",
@@ -23,10 +23,10 @@ Content-Type: application/json
 }`}</Code>
       <H2 id="networks">Networks</H2>
       <Table head={["Network", "chainId", "Native gas", "Notes"]} rows={[
-        ["Robinhood Chain", <C key="a">4663</C>, "ETH", "Home chain: Shield, Token Check, vaults, $HEIM."],
-        ["Elysium", <C key="b">99901</C>, "HYPE", "Kinetiq's L2 on Hyperliquid. Transaction and signature checks; USDC is the main stablecoin."],
+        ["Elysium", <C key="b">99901</C>, "HYPE", "Kinetiq's L2 on Hyperliquid: Shield, Token Check, Signals, Pay, Risk Oracle, Guard and $HEIM. USDC is the stablecoin."],
+        ["Robinhood Chain", <C key="a">4663</C>, "ETH", "Shield, Token Check, stock vaults and Auto-Invest. USDG is the stablecoin."],
       ]} />
-      <p>Leave <C>chainId</C> out and Shield uses Robinhood Chain. Receipts are signed for the chain you send, so a receipt from one network never passes a guard on the other.</p>
+      <p>Always send <C>chainId</C>. Left out, it means Robinhood Chain (4663), so integrations from before Elysium keep working. Receipts are signed for the chain you send, so a receipt from one network never passes a guard on the other.</p>
       <H2 id="response">Response</H2>
       <Code lang="json">{`{
   "checkId": "0x51705c…",

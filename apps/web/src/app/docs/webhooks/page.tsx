@@ -36,7 +36,7 @@ export default function Page() {
     "riskScore": 95,
     "summary": ["Sends funds to a known drainer."],
     "findings": [{ "code": "BLOCKLISTED_TARGET", "severity": "deny", "message": "…" }],
-    "chainId": 4663,
+    "chainId": 99901,
     "from": "0xYourAgent…",
     "to": "0xDrainer…",
     "value": "0",

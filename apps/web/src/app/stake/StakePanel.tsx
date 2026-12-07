@@ -1,6 +1,6 @@
 "use client";
 import { track, type TrackEvent } from "@/lib/track";
-import { chain } from "@/lib/config";
+import { elysium as chain } from "@/lib/config";
 import { useChainWrite } from "@/lib/chainWrite";
 import { useState } from "react";
 import { formatUnits, parseUnits, type Address } from "viem";
@@ -18,7 +18,7 @@ const f = (v: bigint | undefined, d: number, max = 2) => (v === undefined ? "—
 export function StakePanel({ staking, heim }: { staking: Address; heim: Address }) {
   const { address } = useAccount();
   const pc = usePublicClient({ chainId: chain.id });
-  const { writeContractAsync } = useChainWrite();
+  const { writeContractAsync } = useChainWrite(chain);
   const [tab, setTab] = useState<"stake" | "withdraw">("stake");
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function StakePanel({ staking, heim }: { staking: Address; heim: Address 
     { chainId: chain.id, address: heim, abi: ERC20, functionName: "allowance", args: [me, staking] },
   ], query: { refetchInterval: 15_000 } });
   const [total, perDay, mine, earned, bal, allowance] = (data ?? []).map((x) => x.result as bigint | undefined);
-  const per1k = total && perDay ? (perDay * 7n * 1000n * 10n ** 18n) / total : undefined; // USDG per 1,000 HEIM per week
+  const per1k = total && perDay ? (perDay * 7n * 1000n * 10n ** 18n) / total : undefined; // USDC per 1,000 HEIM per week
   let value = 0n; try { value = amt ? parseUnits(amt, 18) : 0n; } catch { value = 0n; }
 
   async function run(fn: () => Promise<`0x${string}`>, done: string, ev?: TrackEvent) {
@@ -61,9 +61,9 @@ export function StakePanel({ staking, heim }: { staking: Address; heim: Address 
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
         <div className="card p-5"><p className="text-[13px] text-muted">Total staked</p><p className="mt-1 break-words font-mono text-[26px] font-semibold">{f(total, 18, 0)} <span className="text-[15px] text-muted">HEIM</span></p></div>
-        <div className="card p-5"><p className="text-[13px] text-muted">Paid to stakers now</p><p className="mt-1 break-words font-mono text-[26px] font-semibold">{f(perDay, 6)} <span className="text-[15px] text-muted">USDG / day</span></p></div>
-        <div className="card p-5"><p className="text-[13px] text-muted">Per 1,000 HEIM staked</p><p className="mt-1 break-words font-mono text-[26px] font-semibold">{f(per1k, 6, 4)} <span className="text-[15px] text-muted">USDG / week</span></p></div>
-        <div className="card p-5"><p className="text-[13px] text-muted">Your rewards</p><p className="mt-1 break-words font-mono text-[26px] font-semibold text-allow">{f(earned, 6, 4)} <span className="text-[15px] text-muted">USDG</span></p>
+        <div className="card p-5"><p className="text-[13px] text-muted">Paid to stakers now</p><p className="mt-1 break-words font-mono text-[26px] font-semibold">{f(perDay, 6)} <span className="text-[15px] text-muted">USDC / day</span></p></div>
+        <div className="card p-5"><p className="text-[13px] text-muted">Per 1,000 HEIM staked</p><p className="mt-1 break-words font-mono text-[26px] font-semibold">{f(per1k, 6, 4)} <span className="text-[15px] text-muted">USDC / week</span></p></div>
+        <div className="card p-5"><p className="text-[13px] text-muted">Your rewards</p><p className="mt-1 break-words font-mono text-[26px] font-semibold text-allow">{f(earned, 6, 4)} <span className="text-[15px] text-muted">USDC</span></p>
           {address && (earned ?? 0n) > 0n && <button type="button" disabled={busy} onClick={() => run(() => writeContractAsync({ address: staking, abi: heimdallStakingAbi, functionName: "claim" }), "Rewards claimed.", "claim")} className="mt-3 text-[14px] font-semibold text-brand hover:underline disabled:opacity-50">Claim</button>}
         </div>
       </section>

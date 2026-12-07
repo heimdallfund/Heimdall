@@ -4,6 +4,7 @@
  * existing vault's fee recipient.
  *
  *   HEIM=0x… STAKER_BPS=5000 npx hardhat run scripts/deploy-staking.ts --network robinhood
+ *   HEIM=0x… npx hardhat run scripts/deploy-staking.ts --network elysium   (no vault factory there: Signals and Pay only, rewards in USDC)
  *
  * Reads deployments/<network>.json (from scripts/deploy.ts) for the factory, Signals, Safe and treasury.
  */
@@ -13,7 +14,7 @@ import { encodeFunctionData, getAddress, isAddress, parseAbi, type Address } fro
 
 const { viem, networkName } = await network.connect();
 const pc = await viem.getPublicClient();
-const dep = JSON.parse(readFileSync(`deployments/${networkName}.json`, "utf8")) as { adminSafe: Address; treasury: Address; contracts: { HeimdallVaultFactory: Address; HeimdallSignals: Address; HeimdallPay?: Address; HeimdallAutoInvest?: Address } };
+const dep = JSON.parse(readFileSync(`deployments/${networkName}.json`, "utf8")) as { adminSafe: Address; treasury: Address; contracts: { HeimdallVaultFactory?: Address; HeimdallSignals: Address; HeimdallPay?: Address; HeimdallAutoInvest?: Address } };
 const heim = process.env.HEIM;
 if (!heim || !isAddress(heim)) throw new Error("set HEIM to the $HEIM token address");
 const bps = Number(process.env.STAKER_BPS ?? 5000);
@@ -34,8 +35,8 @@ console.log(`HeimdallStaking     ${staking.address}\nHeimdallFeeSplitter ${split
 
 const F = parseAbi(["function vaultAdmin() view returns (address)", "function shieldSigner() view returns (address)", "function vaultCount() view returns (uint256)", "function allVaults(uint256) view returns (address)", "function setRoles(address,address,address)"]);
 const factory = dep.contracts.HeimdallVaultFactory;
-const [admin, signer, count] = await Promise.all(["vaultAdmin", "shieldSigner", "vaultCount"].map((fn) => pc.readContract({ address: factory, abi: F, functionName: fn as never }))) as [Address, Address, bigint];
-const vaults = await Promise.all(Array.from({ length: Number(count) }, (_, i) => pc.readContract({ address: factory, abi: F, functionName: "allVaults", args: [BigInt(i)] })));
+const [admin, signer, count] = factory ? await Promise.all(["vaultAdmin", "shieldSigner", "vaultCount"].map((fn) => pc.readContract({ address: factory, abi: F, functionName: fn as never }))) as [Address, Address, bigint] : [null, null, 0n];
+const vaults = factory ? await Promise.all(Array.from({ length: Number(count) }, (_, i) => pc.readContract({ address: factory, abi: F, functionName: "allVaults", args: [BigInt(i)] }))) : [];
 const tx = (to: Address, abi: string, fn: string, args: unknown[]) => ({ to, value: "0", data: encodeFunctionData({ abi: parseAbi([abi]), functionName: fn as never, args: args as never }) });
 const batch = {
   version: "1.0", chainId: String(await pc.getChainId()), createdAt: Date.now(),
@@ -43,14 +44,14 @@ const batch = {
   transactions: [
     tx(splitter.address, "function acceptOwnership()", "acceptOwnership", []),
     tx(dep.contracts.HeimdallSignals, "function setTreasury(address)", "setTreasury", [splitter.address]),
-    tx(factory, "function setRoles(address,address,address)", "setRoles", [admin, splitter.address, signer]),
+    ...(factory ? [tx(factory, "function setRoles(address,address,address)", "setRoles", [admin, splitter.address, signer])] : []),
     ...vaults.map((v) => tx(v, "function setFeeRecipient(address)", "setFeeRecipient", [splitter.address])),
     ...(dep.contracts.HeimdallAutoInvest ? [tx(dep.contracts.HeimdallAutoInvest, "function setFee(uint16,address)", "setFee", [Number(process.env.AUTOINVEST_FEE_BPS ?? 25), splitter.address])] : []),
     ...(dep.contracts.HeimdallPay ? [tx(dep.contracts.HeimdallPay, "function setFee(uint16,address)", "setFee", [Number(process.env.PAY_FEE_BPS ?? 100), splitter.address])] : []),
     // $HEIM holder terms: vaults created from now on halve the platform fee for holder managers; Signals pays holders 95/5.
     // Set HOLDER_TERMS=0 to skip (for example when deploy.ts already set them).
     ...(process.env.HOLDER_TERMS === "0" ? [] : [
-      tx(factory, "function setHolderTerms(address,uint256)", "setHolderTerms", [holderBalance.address, BigInt(process.env.HOLDER_MIN ?? "5000000000000000000000000")]),
+      ...(factory ? [tx(factory, "function setHolderTerms(address,uint256)", "setHolderTerms", [holderBalance.address, BigInt(process.env.HOLDER_MIN ?? "5000000000000000000000000")])] : []),
       tx(dep.contracts.HeimdallSignals, "function setHolderTerms(address,uint256,uint16)", "setHolderTerms", [holderBalance.address, BigInt(process.env.HOLDER_MIN ?? "5000000000000000000000000"), Number(process.env.SIGNALS_HOLDER_FEE_BPS ?? 500)]),
     ]),
   ],

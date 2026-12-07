@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NetworkNote } from "@/components/NetworkNote";
 import { ADDRESSES } from "@/lib/config";
 import { Providers } from "@/components/Providers";
 import { LaunchBanner, AuditNotice } from "@/components/Preview";
@@ -13,6 +14,7 @@ export default function Page() {
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-20 pt-14 md:px-8">
       <header className="flex flex-col gap-3">
         <span className="eyebrow">Auto-Invest</span>
+          <NetworkNote note="stock tokens and their price feeds live there" />
         <h1 className="max-w-[780px] text-[50px] md:text-[68px]">Buy stocks on autopilot. Never at a bad price.</h1>
         <p className="max-w-[640px] text-[18px] leading-relaxed text-muted">Pick a stock, an amount and how often. Each buy comes out of your own wallet, lands back in it, and only goes through within the price bound you set against Chainlink.</p>
         <LogoRow className="mt-2" items={[{ token: "NVDA", label: "NVIDIA · NVDA" }, { token: "TSLA", label: "Tesla · TSLA" }, { token: "GOOGL", label: "Alphabet · GOOGL" }, { brand: "chainlink", label: "Chainlink prices" }, { brand: "uniswap", label: "Uniswap pools" }, { token: "USDG", label: "Paid in USDG" }]} />

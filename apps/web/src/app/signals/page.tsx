@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NetworkNote } from "@/components/NetworkNote";
 import { CtaBand, Faq, Steps } from "@/components/ProductSections";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -77,6 +78,7 @@ export default function SignalsPage() {
       <div className="flex flex-wrap items-center gap-12 pb-6 pt-6">
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
           <span className="eyebrow">For signal providers · Signals</span>
+          <NetworkNote note="settled in USDG; the Elysium contract settles in USDC" />
           <h1 className="text-[55px]">Signals your agent can buy per call</h1>
           <p className="text-lg leading-relaxed text-muted">Pay in USDG for each answer: directly onchain, or with a gasless voucher your agent signs per call. No subscriptions. 90% goes to the provider.</p>
           <LogoRow className="mt-1" items={[{ token: "USDG", label: "Paid in USDG" }, { brand: "robinhood", label: "Robinhood Chain" }]} />

@@ -1,12 +1,12 @@
 import { createPublicClient, formatUnits, getAddress, http, parseAbi, type Address } from "viem";
-import { ADDRESSES } from "./config";
-import { client } from "./reads";
+import { ELYSIUM_ADDRESSES } from "./config";
+import { heimClient as client } from "./heim";
 
 // wide log queries go to the public endpoint: it serves 10M blocks per query on one address
-const logs = createPublicClient({ transport: http(process.env.LOGS_RPC_URL ?? "https://rpc.mainnet.chain.robinhood.com", { timeout: 15_000, retryCount: 1 }) });
+const logs = createPublicClient({ transport: http(process.env.RPC_URL_ELYSIUM ?? "https://rpc.elysium.kinetiq.xyz", { timeout: 15_000, retryCount: 1 }) });
 const STAKED = "0x9e71bc8eea02a63969f509818f2dafb9254532904319f9dbda79b67bd34a5f3d" as const; // Staked(address indexed user, uint256 amount)
 const WITHDRAWN = "0x7084f5476618d8e60b11ef0d7d3f06914655adb8793e28ff7f018d4c76d505d5" as const; // Withdrawn(address indexed user, uint256 amount)
-const DEPLOY_BLOCK = process.env.NEXT_PUBLIC_DEPLOY_BLOCK ? BigInt(process.env.NEXT_PUBLIC_DEPLOY_BLOCK) : 0n;
+const DEPLOY_BLOCK = process.env.NEXT_PUBLIC_ELYSIUM_STAKING_BLOCK ? BigInt(process.env.NEXT_PUBLIC_ELYSIUM_STAKING_BLOCK) : 19_374_098n;
 const ABI = parseAbi(["function totalStaked() view returns (uint256)", "function rewardPerDay() view returns (uint256)"]);
 
 export interface Staker { address: Address; staked: number; share: number; usdgPerWeek: number | null }
@@ -14,7 +14,7 @@ export interface StakerBoard { stakers: Staker[]; count: number; total: number; 
 
 /** Every $HEIM staker and their stake, rebuilt from the staking contract's Staked and Withdrawn events. */
 export async function readStakers(limit = 10): Promise<StakerBoard | null> {
-  const staking = ADDRESSES.staking;
+  const staking = ELYSIUM_ADDRESSES.staking;
   if (!staking) return null;
   const latest = await logs.getBlockNumber();
   const floor = latest > 9_900_000n ? latest - 9_900_000n : 0n;

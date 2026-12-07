@@ -41,7 +41,7 @@ const sampleBody = (op: Op) => {
   const c = op.requestBody?.content["application/json"];
   const ex = c?.examples ? Object.values(c.examples)[0]?.value : undefined;
   if (ex) return JSON.stringify(ex, null, 2);
-  if (op.operationId === "checkSignature") return JSON.stringify({ chainId: 4663, signer: "0x1111111111111111111111111111111111111111", message: "Sign in to example.com" }, null, 2);
+  if (op.operationId === "checkSignature") return JSON.stringify({ chainId: 99901, signer: "0x1111111111111111111111111111111111111111", message: "Sign in to example.com" }, null, 2);
   return "{}";
 };
 const samplePath = (path: string) => path.replace("{address}", "0x281FF81dF0Eca1F3F7Ba2A48499c7A83D216a2A8").replace("{id}", "1");

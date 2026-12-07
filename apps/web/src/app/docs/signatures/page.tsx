@@ -12,13 +12,13 @@ export default function Page() {
       <Code lang="http">{`POST ${PUBLIC_API_URL}/v1/check-signature
 
 // EIP-712 (eth_signTypedData_v4) — pass the payload exactly as the app gave it
-{ "chainId": 4663, "signer": "0xAgent", "typedData": { "domain": {…}, "types": {…}, "primaryType": "PermitSingle", "message": {…} } }
+{ "chainId": 99901, "signer": "0xAgent", "typedData": { "domain": {…}, "types": {…}, "primaryType": "PermitSingle", "message": {…} } }
 
 // personal_sign / eth_sign
-{ "chainId": 4663, "signer": "0xAgent", "message": "0x…" }
+{ "chainId": 99901, "signer": "0xAgent", "message": "0x…" }
 
 // EIP-7702 authorization: the contract the wallet would delegate to
-{ "chainId": 4663, "signer": "0xAgent", "authorization": { "chainId": 4663, "address": "0xDelegate", "nonce": 7 } }`}</Code>
+{ "chainId": 99901, "signer": "0xAgent", "authorization": { "chainId": 99901, "address": "0xDelegate", "nonce": 7 } }`}</Code>
       <H2 id="recognised">What is recognised</H2>
       <Table head={["Type", "Checks"]} rows={[
         ["EIP-2612 Permit", "Spender is a contract, amount, deadline, owner = signer."],

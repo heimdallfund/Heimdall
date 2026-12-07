@@ -1,6 +1,6 @@
 # @heimdallfund/sdk
 
-TypeScript SDK for Heimdall on Robinhood Chain.
+TypeScript SDK for Heimdall on Elysium and Robinhood Chain. Pass `chainId: 99901` for Elysium, `4663` for Robinhood Chain; `HEIMDALL_ELYSIUM` and `HEIMDALL_MAINNET` hold the contract addresses.
 
 ```ts
 import { HeimdallShield, guardedSend, executeThroughVault, signVoucher } from "@heimdallfund/sdk";

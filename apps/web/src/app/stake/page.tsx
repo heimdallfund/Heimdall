@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ADDRESSES } from "@/lib/config";
+import { ELYSIUM_ADDRESSES } from "@/lib/config";
+import { connection } from "next/server";
+import { heimAddress } from "@/lib/heim";
 import { Providers } from "@/components/Providers";
 import { Faq, Steps } from "@/components/ProductSections";
 import { LaunchBanner, AuditNotice } from "@/components/Preview";
@@ -11,9 +13,21 @@ import { Suspense } from "react";
 import { LogoRow } from "@/components/BrandLogo";
 export const metadata: Metadata = { title: "Stake $HEIM", description: "Stake $HEIM and earn a share of Heimdall protocol fees, paid in USDC. No lock-up." };
 
+/** The panel opens by itself once $HEIM has launched on Elysium and the staking contract is set. */
+async function Panel() {
+  await connection();
+  const heim = await heimAddress();
+  const staking = ELYSIUM_ADDRESSES.staking;
+  if (!heim || !staking) return <LaunchBanner>Staking opens when $HEIM launches on Elysium. The contract is written, tested and goes live with the token.</LaunchBanner>;
+  return (
+    <>
+      <Providers><StakePanel staking={staking} heim={heim} /></Providers>
+      <Suspense fallback={<div className="h-[160px] animate-pulse rounded-xl border border-line bg-ice" />}><Stakers /></Suspense>
+    </>
+  );
+}
+
 export default function Page() {
-  // $HEIM and its staking contract live on Elysium; the panel opens once both are deployed there
-  const live = false as boolean;
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 pb-20 pt-14 md:px-8">
       <header className="flex flex-col gap-3">
@@ -23,9 +37,7 @@ export default function Page() {
         <LogoRow className="mt-1" items={[{ token: "HEIM", label: "Stake $HEIM" }, { token: "USDC", label: "Earn USDC" }, { brand: "elysium", label: "Elysium" }]} />
       </header>
       <AuditNotice />
-      {live && ADDRESSES.staking && ADDRESSES.heim ? <Providers><StakePanel staking={ADDRESSES.staking} heim={ADDRESSES.heim} /></Providers>
-        : <LaunchBanner>Staking opens when $HEIM launches. The contract is written, tested and goes live with the token.</LaunchBanner>}
-      {live && <Suspense fallback={<div className="h-[160px] animate-pulse rounded-xl border border-line bg-ice" />}><Stakers /></Suspense>}
+      <Suspense fallback={<div className="h-[200px] animate-pulse rounded-xl border border-line bg-ice" />}><Panel /></Suspense>
       <Steps title="Where the USDC comes from" steps={[
         ["signal", "Fees are paid", "Signals take a cut of every paid call. Vaults pay a platform fee on profit. All of it goes to the fee splitter."],
         ["coins", "The splitter shares it", "Once a day the splitter sends the stakers' share to the staking contract and the rest to the treasury."],

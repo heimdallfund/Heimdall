@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Docs", description: "Build with Heim
 export default function DocsHome() {
   return (
     <>
-      <H1 lead="Heimdall is the guardian layer for onchain agents on Robinhood Chain (chain ID 4663), now also on Elysium (chain ID 99901). Three products share one rule: nothing gets signed unchecked.">Build with Heimdall</H1>
+      <H1 lead="Heimdall is the guardian layer for onchain agents on Elysium (chain ID 99901) and Robinhood Chain (chain ID 4663). Three products share one rule: nothing gets signed unchecked.">Build with Heimdall</H1>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">
         {[
           ["/docs/shield", "Shield", "Simulate and judge any transaction before your agent signs it."],
