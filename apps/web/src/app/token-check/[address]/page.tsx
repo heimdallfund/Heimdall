@@ -13,17 +13,21 @@ import { TokenCheckShare } from "../TokenCheckShare";
 import { TokenAiSummary } from "../TokenAiSummary";
 import { RUG_WORD, span, utc, type RugEvent } from "@/lib/rugs";
 import { CODE_LABEL } from "@/lib/codes";
+import { ChainName } from "@/components/BrandLogo";
 
 export async function generateMetadata({ params }: { params: Promise<{ address: string }> }): Promise<Metadata> {
   const { address } = await params;
-  return { title: `Token Check · ${isAddress(address) ? short(address) : "invalid"}`, description: "Simulated buy, sell and transfer of this Robinhood Chain token on its launchpad curve or Uniswap pool, with honeypot, tax, clawback, fake-ticker, dev and holder checks.", robots: { index: false } };
+  return { title: `Token Check · ${isAddress(address) ? short(address) : "invalid"}`, description: "Simulated buy, sell and transfer of this Robinhood Chain or Elysium token on its launchpad curve or Uniswap pool, with honeypot, tax, clawback, fake-ticker, dev and holder checks.", robots: { index: false } };
 }
 
-export default function Page({ params }: { params: Promise<{ address: string }> }) {
+type SP = Promise<{ chain?: string | string[] }>;
+const netOf = (v?: string | string[]) => ((Array.isArray(v) ? v[0] : v) === "elysium" ? "elysium" : "robinhood") as "robinhood" | "elysium";
+
+export default function Page({ params, searchParams }: { params: Promise<{ address: string }>; searchParams: SP }) {
   return (
     <div className="mx-auto flex max-w-[960px] flex-col gap-6 px-5 pb-16 pt-12 md:px-8">
       <Link href="/token-check" className="text-[14px] font-medium text-brand hover:underline">← Token Check</Link>
-      <Suspense fallback={<div className="flex justify-center py-24"><ScanLoader label="Buying and selling it in a simulation…" /></div>}><Content params={params} /></Suspense>
+      <Suspense fallback={<div className="flex justify-center py-24"><ScanLoader label="Buying and selling it in a simulation…" /></div>}><Content params={params} searchParams={searchParams} /></Suspense>
     </div>
   );
 }
@@ -45,7 +49,7 @@ function LegCard({ title, leg, good, extra }: { title: string; leg: Leg; good: s
 }
 
 type Row = { label: string; state: "ok" | "bad" | "warn" | "skip"; text: string };
-function SafetyTests({ r }: { r: TokenReport }) {
+function SafetyTests({ r, native = "ETH" }: { r: TokenReport; native?: string }) {
   const p = r.powers;
   const curve = r.launch?.model === "curve" && r.launch.graduated === false;
   const noOwner = !r.owner || p?.renounced;
@@ -59,7 +63,7 @@ function SafetyTests({ r }: { r: TokenReport }) {
     { label: "Owner can raise the sell tax", state: noOwner ? "ok" : !p || !p.ownerTested ? "skip" : (p.maxSellTaxPct ?? 0) >= 50 ? "warn" : "ok", text: noOwner ? "No owner" : !p || !p.ownerTested ? "Not tested" : p.maxSellTaxPct !== null && p.maxSellTaxPct >= 10 ? `Up to ${p.maxSellTaxPct >= 100 ? "100% (no selling)" : `${p.maxSellTaxPct.toFixed(0)}%`}` : "No" },
     { label: "Code can be replaced", state: !p ? "skip" : p.upgradeable ? "warn" : "ok", text: !p ? "Not tested" : p.upgradeable ? "Yes, upgradeable proxy" : "No" },
     { label: "Sell still works in a week", state: p?.sellLater == null ? "skip" : p.sellLater ? "ok" : "bad", text: p?.sellLater == null ? "Not tested" : p.sellLater ? "Yes" : "No: time-locked" },
-    { label: "0.1 ETH buy and sell", state: curve ? "skip" : p?.bigTrade == null ? "skip" : p.bigTrade ? "ok" : "warn", text: curve ? "Not tested on a curve" : p?.bigTrade == null ? "Not tested" : p.bigTrade ? "Works like a small one" : "Limited or taxed more" },
+    { label: `0.1 ${native} buy and sell`, state: curve ? "skip" : p?.bigTrade == null ? "skip" : p.bigTrade ? "ok" : "warn", text: curve ? "Not tested on a curve" : p?.bigTrade == null ? "Not tested" : p.bigTrade ? "Works like a small one" : "Limited or taxed more" },
     { label: "Liquidity can be pulled", state: r.liquidity?.removed ? "bad" : curve ? "ok" : !lp ? "skip" : lp.walletPct >= 50 ? "warn" : "ok",
       text: r.liquidity?.removed ? "Already pulled" : curve ? `No, it sits in the ${r.launch?.launchpad} curve` : !lp ? "Not measured" : lp.walletPct >= 50 ? `${lp.walletPct.toFixed(0)}% held by a wallet` : lp.burnedPct + lp.lockedPct >= 50 ? `No, ${(lp.burnedPct + lp.lockedPct).toFixed(0)}% locked or burned` : lp.contractPct >= 50 ? `${lp.contractPct.toFixed(0)}% held by a contract` : "No single wallet holds most" },
   ];
@@ -76,18 +80,22 @@ function SafetyTests({ r }: { r: TokenReport }) {
   );
 }
 
-async function Content({ params }: { params: Promise<{ address: string }> }) {
+async function Content({ params, searchParams }: { params: Promise<{ address: string }>; searchParams: SP }) {
   const { address } = await params;
   if (!isAddress(address)) notFound();
   const a = getAddress(address);
   await connection();
-  const { report: r, status } = await fetchTokenCheck(a);
+  const net = netOf((await searchParams).chain);
+  const ely = net === "elysium";
+  const cid = ely ? 99901 : undefined;
+  const ex = (x: string) => explorerAddress(x, cid);
+  const { report: r, status } = await fetchTokenCheck(a, undefined, net);
   if (!r) {
     return (
       <section className="card flex flex-col gap-3 p-6">
         <h1 className="text-[28px]">Token Check could not finish</h1>
         <p className="text-muted">{status === 402 || status === 429 ? "You have used the free checks for now. Try again in a minute." : "Shield did not answer. Treat the token as unsafe until a check completes."}</p>
-        <TokenCheckForm compact initial={a} />
+        <TokenCheckForm compact initial={a} network={net} />
       </section>
     );
   }
@@ -100,8 +108,9 @@ async function Content({ params }: { params: Promise<{ address: string }> }) {
       <header className="flex flex-col gap-2">
         <span className="eyebrow">Token Check</span>
         <h1 className="text-[40px] leading-tight md:text-[50px]">{r.symbol ?? "Unknown token"}{r.name && r.name !== r.symbol ? <span className="text-muted"> · {r.name}</span> : null}</h1>
-        <a href={explorerAddress(a)} target="_blank" rel="noopener" className="break-all font-mono text-[13px] text-muted hover:text-brand">{a}</a>
-        <div className="mt-2 flex flex-wrap items-start gap-3"><TokenCheckShare check={{ address: a, symbol: r.symbol ?? short(a), verdict: r.verdict, at: r.checkedAt }} /><WatchButton address={a} kind="token" /></div>
+        <a href={ex(a)} target="_blank" rel="noopener" className="break-all font-mono text-[13px] text-muted hover:text-brand">{a}</a>
+        <span className="inline-flex items-center gap-2 text-[13px] font-medium"><ChainName size={16} network={net} /></span>
+        {!ely && <div className="mt-2 flex flex-wrap items-start gap-3"><TokenCheckShare check={{ address: a, symbol: r.symbol ?? short(a), verdict: r.verdict, at: r.checkedAt }} /><WatchButton address={a} kind="token" /></div>}
       </header>
       {r.rug && <RugBanner rug={r.rug} />}
       <section className={`flex flex-col gap-2 rounded-[3px] border p-5 sm:flex-row sm:items-center sm:gap-4 ${box}`}>
@@ -109,14 +118,14 @@ async function Content({ params }: { params: Promise<{ address: string }> }) {
         <div className="min-w-0 flex-1"><p className={`text-[18px] font-semibold ${color}`}>{head}</p><p className="text-[14.5px] text-ink [overflow-wrap:anywhere]">{notable[0]?.message ?? "Buying, selling and moving it worked in the simulation, without a tax or a clawback."}</p></div>
         <span className="font-mono text-[13px] text-muted">risk {r.riskScore}/100</span>
       </section>
-      <TokenAiSummary address={a} />
+      {!ely && <TokenAiSummary address={a} />}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <LegCard title="Buy" leg={r.buy} good="Works, no tax" />
         <LegCard title="Sell" leg={r.sell} good="Works, no tax" />
         <LegCard title="Transfer" leg={r.transfer} good="Works, no tax" />
         <LegCard title="Clawback" leg={r.buy?.ok ? { ok: r.pullableBy.length === 0, taxPct: null, reason: r.pullableBy.length ? pulled.toLowerCase() : undefined } : null} good={pulled} />
       </section>
-      <SafetyTests r={r} />
+      <SafetyTests r={r} native={ely ? "HYPE" : "ETH"} />
       {notable.length > 0 && (
         <section className="card flex flex-col gap-3 p-5">
           <h2 className="text-[18px] font-semibold">What Heimdall found</h2>
@@ -130,15 +139,15 @@ async function Content({ params }: { params: Promise<{ address: string }> }) {
             <>
               <span className="font-semibold">{r.launch.launchpad} bonding curve{r.launch.feePct ? <span className="font-normal text-muted"> · {r.launch.feePct}% fee</span> : null}</span>
               {r.launch.progressPct !== null && <><span className="text-muted">{r.launch.progressPct.toFixed(1)}% of the way to graduating to Uniswap</span><span className="h-1.5 w-full overflow-hidden rounded-full bg-ink-2"><span className="block h-full bg-brand" style={{ width: `${Math.min(100, r.launch.progressPct)}%` }} /></span></>}
-              {r.launch.curve && <a href={explorerAddress(r.launch.curve)} target="_blank" rel="noopener" className="font-mono text-[12.5px] text-muted hover:text-brand">curve {short(r.launch.curve)}</a>}
+              {r.launch.curve && <a href={ex(r.launch.curve)} target="_blank" rel="noopener" className="font-mono text-[12.5px] text-muted hover:text-brand">curve {short(r.launch.curve)}</a>}
             </>
           ) : r.pool ? (r.pool.version === 4 ? (
-            <><span className="break-all font-mono text-[12.5px]">{r.pool.address.slice(0, 18)}…</span><span className="text-muted">Uniswap v4 · {r.pool.pair} · {r.pool.fee === 0x800000 ? "dynamic fee" : `${(r.pool.fee / 10_000).toFixed(2)}% fee`}{r.pool.hooks && !/^0x0{40}$/i.test(r.pool.hooks) ? <> · hook <a href={explorerAddress(r.pool.hooks)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.pool.hooks)}</a></> : " · no hook"}</span></>
-          ) : <><a href={explorerAddress(r.pool.address)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.pool.address)}</a><span className="text-muted">Uniswap v3 · {r.pool.pair} · {(r.pool.fee / 10_000).toFixed(2)}% fee</span></>) : <span className="text-muted">No Uniswap v3 or v4 pool against ETH or WETH</span>}
+            <><span className="break-all font-mono text-[12.5px]">{r.pool.address.slice(0, 18)}…</span><span className="text-muted">Uniswap v4 · {r.pool.pair} · {r.pool.fee === 0x800000 ? "dynamic fee" : `${(r.pool.fee / 10_000).toFixed(2)}% fee`}{r.pool.hooks && !/^0x0{40}$/i.test(r.pool.hooks) ? <> · hook <a href={ex(r.pool.hooks)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.pool.hooks)}</a></> : " · no hook"}</span></>
+          ) : <><a href={ex(r.pool.address)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.pool.address)}</a><span className="text-muted">Uniswap v3 · {r.pool.pair} · {(r.pool.fee / 10_000).toFixed(2)}% fee</span></>) : <span className="text-muted">No Uniswap v3 or v4 pool against ETH or WETH</span>}
         </div>
         <div className="card flex min-w-0 flex-col gap-1.5 p-4">
           <span className="label">Owner</span>
-          {r.owner ? <a href={explorerAddress(r.owner)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.owner)}</a> : <span className="text-muted">None, or not exposed by owner()</span>}
+          {r.owner ? <a href={ex(r.owner)} target="_blank" rel="noopener" className="font-mono hover:text-brand">{short(r.owner)}</a> : <span className="text-muted">None, or not exposed by owner()</span>}
           {info.filter((f) => f.code !== "HAS_OWNER" && f.code !== "LAUNCHPAD").map((f, i) => <span key={i} className="text-muted [overflow-wrap:anywhere]">{f.message}</span>)}
         </div>
       </section>
@@ -171,8 +180,8 @@ async function Content({ params }: { params: Promise<{ address: string }> }) {
           )}
         </section>
       )}
-      <p className="text-[13px] text-muted">Simulated on the Robinhood Chain block at {new Date(r.checkedAt).toISOString().slice(0, 16).replace("T", " ")} UTC with a throwaway wallet. Owner powers are tested where the contract exposes them, by acting as the owner in the simulation; a contract can still hide behavior no test reaches. Holder and dev figures are read from the token&apos;s transfers on chain.</p>
-      <section className="flex flex-col gap-3 border-t border-line pt-6"><h2 className="text-[18px] font-semibold">Check another token</h2><TokenCheckForm compact /></section>
+      <p className="text-[13px] text-muted">Simulated on the {ely ? "Elysium" : "Robinhood Chain"} block at {new Date(r.checkedAt).toISOString().slice(0, 16).replace("T", " ")} UTC with a throwaway wallet. Owner powers are tested where the contract exposes them, by acting as the owner in the simulation; a contract can still hide behavior no test reaches. Holder and dev figures are read from the token&apos;s transfers on chain.</p>
+      <section className="flex flex-col gap-3 border-t border-line pt-6"><h2 className="text-[18px] font-semibold">Check another token</h2><TokenCheckForm compact network={net} /></section>
     </>
   );
 }

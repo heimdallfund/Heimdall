@@ -4,6 +4,7 @@ import { currentSeason, recordSnapshots, standings, type Snapshot } from "./aren
 import { openApi } from "./openapi.js";
 import { agentCard, handleA2A } from "./a2a.js";
 import { tokenCheck } from "./tokencheck.js";
+import { withDex } from "./dex.js";
 import { summarize } from "./ai.js";
 import { alchemyHoldings, explorerHoldings, flagHoldings } from "./holdings.js";
 import { isDemoSig, isDemoTx, purgeDemoTraffic, sweepDemoRecentOnce } from "./demo.js";
@@ -486,6 +487,24 @@ export function buildApp(opts: AppOptions = {}) {
   app.get("/v1/token/:address", async (c) => {
     const a = c.req.param("address");
     if (!isAddress(a)) return c.json({ error: "invalid_address" }, 400);
+    // ?chain=elysium (or 99901): Token Check on Elysium; anything else stays on Robinhood Chain
+    const ch = (c.req.query("chain") ?? c.req.query("chainId") ?? "").toLowerCase();
+    if (ch === "elysium" || ch === "99901") {
+      const key = `tokencheck:99901:${a.toLowerCase()}`;
+      const hit = await store.fetch(key).catch(() => null);
+      c.header("cache-control", "public, max-age=60");
+      if (hit) return c.json({ ...JSON.parse(hit), chainId: 99901, rug: null });
+      const denied = await admit(c, PRICE.check);
+      if (denied) return denied;
+      try {
+        const r = await withDex(99901, () => tokenCheck(getClient(99901), a as `0x${string}`, Date.now()));
+        await store.put(key, JSON.stringify(r), 60).catch(() => {});
+        return c.json({ ...r, chainId: 99901, rug: null });
+      } catch (e) {
+        log({ level: "error", path: "/v1/token", chain: 99901, message: (e as Error).message });
+        return c.json({ error: "check_failed", message: "Token Check could not complete. Treat the token as unsafe." }, 500);
+      }
+    }
     const key = `tokencheck:${a.toLowerCase()}`;
     const hit = await store.fetch(key).catch(() => null);
     c.header("cache-control", "public, max-age=60");

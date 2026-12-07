@@ -1,8 +1,8 @@
 import { createPublicClient, encodeAbiParameters, encodeFunctionData, getAddress, http, maxUint256, parseAbi, parseAbiItem, toHex, type Address, type Hex, type PublicClient } from "viem";
-import { assessHooks, POOL_MANAGER, UNIVERSAL_ROUTER } from "./v4hooks.js";
+import { assessHooks } from "./v4hooks.js";
+import { dex } from "./dex.js";
 import { isBlocklisted, blocklistEntries } from "./blocklist.js";
 import { fakeTokenCheck } from "./impersonation.js";
-import { TOKENS } from "./registry.js";
 import { parseLogs, decodeRevert, probeReceivedToken, STRANGER, type RawLog } from "./simulate.js";
 import type { Finding, Verdict } from "./types.js";
 import { detectLaunch, LAUNCHPAD_HOOKS, type Launch } from "./launchpad.js";
@@ -35,16 +35,15 @@ const ERC20 = parseAbi([
 const ROUTER_ABI = parseAbi(["function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96)) payable returns (uint256)"]);
 
 const PERMIT2: Address = getAddress("0x000000000022d473030f116ddee9f6b43ac78ba3");
-const STATE_VIEW: Address = getAddress("0xf3334192d15450cdd385c8b70e03f9a6bd9e673b");
 const NATIVE: Address = "0x0000000000000000000000000000000000000000";
 /** The public RPC serves wide log queries (10M blocks each); paid RPCs on free plans often allow only a few blocks. */
-export const logsClient = createPublicClient({ transport: http(process.env.LOGS_RPC_URL ?? "https://rpc.mainnet.chain.robinhood.com", { timeout: 15_000 }) });
+export const logsClient = dex().logs;
 const INITIALIZE = parseAbiItem("event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)");
 type V4Key = { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address };
 const v4Caches = new WeakMap<PublicClient, Map<string, { at: number; pool: (V4Key & { id: Hex; liquidity: bigint; block: bigint }) | null }>>();
 
 /** The deepest Uniswap v4 pool of a token against ETH or WETH, found from PoolManager Initialize events. */
-async function findV4Pool(client: PublicClient, token: Address, logs: PublicClient = logsClient) {
+async function findV4Pool(client: PublicClient, token: Address, logs: PublicClient = dex().logs) {
   const k = token.toLowerCase();
   let v4Cache = v4Caches.get(logs);
   if (!v4Cache) v4Caches.set(logs, (v4Cache = new Map()));
@@ -54,24 +53,24 @@ async function findV4Pool(client: PublicClient, token: Address, logs: PublicClie
   // Only pools against ETH or WETH matter, and v4 sorts the two currencies: native ETH (0x0) is always currency0,
   // and WETH sits on whichever side its address sorts to. Two exact filters, so the RPC matches on both topics.
   // (One value per topic: the public RPC caps OR-lists of topics at 100k blocks, single values at 10M.)
-  const filters = [{ currency0: NATIVE, currency1: token }, BigInt(token) > BigInt(WETH) ? { currency0: WETH, currency1: token } : { currency0: token, currency1: WETH }];
+  const filters = [{ currency0: NATIVE, currency1: token }, BigInt(token) > BigInt(dex().weth) ? { currency0: dex().weth, currency1: token } : { currency0: token, currency1: dex().weth }];
   const stats = { failed: 0 };
   // a slow log service must not hold the report for a minute: past 20 s the search counts as failed (shown as not simulated)
   const found = await Promise.race([
     eachWindow(head, 10_000_000n, async (from, to) => (await Promise.all(filters.map((args) =>
-      logs.getLogs({ address: POOL_MANAGER, event: INITIALIZE, args: args as never, fromBlock: from, toBlock: to })))).flat(), 3, 1n, stats),
+      logs.getLogs({ address: dex().poolManager, event: INITIALIZE, args: args as never, fromBlock: from, toBlock: to })))).flat(), 3, 1n, stats),
     new Promise<never>((_, rej) => setTimeout(() => rej(new Error("pool search timed out")), 20_000)),
   ]);
   // nothing found while part of the history could not be read: unknown, not "no pool" (and not cached)
   if (!found.length && stats.failed) throw new Error(`pool search incomplete: ${stats.failed} block ranges unread`);
   const pair = (l: (typeof found)[number]) => (l.args.currency0!.toLowerCase() === k ? l.args.currency1! : l.args.currency0!).toLowerCase();
   // pools against ETH or WETH, newest first; spam pools are common, so only the 25 newest are measured
-  const cands = found.filter((l) => [NATIVE.toLowerCase(), WETH.toLowerCase()].includes(pair(l))).sort((a, b) => Number((b.blockNumber ?? 0n) - (a.blockNumber ?? 0n))).slice(0, 25);
+  const cands = found.filter((l) => [NATIVE.toLowerCase(), dex().weth.toLowerCase()].includes(pair(l))).sort((a, b) => Number((b.blockNumber ?? 0n) - (a.blockNumber ?? 0n))).slice(0, 25);
   const SV = parseAbi(["function getLiquidity(bytes32 poolId) view returns (uint128)"]);
   // one multicall instead of 25 calls: paid RPC plans throttle bursts, and a dropped read made a deep pool look empty
   type Res = { status: string; result?: bigint };
-  const one = (l: (typeof cands)[number]): Promise<Res> => client.readContract({ address: STATE_VIEW, abi: SV, functionName: "getLiquidity", args: [l.args.id!] }).then((result) => ({ status: "success", result }), () => ({ status: "failure" }));
-  const viaMulticall = (c: PublicClient) => (async () => c.multicall({ contracts: cands.map((l) => ({ address: STATE_VIEW, abi: SV, functionName: "getLiquidity", args: [l.args.id!] })) as never, allowFailure: true }) as Promise<Res[]>)()
+  const one = (l: (typeof cands)[number]): Promise<Res> => client.readContract({ address: dex().stateView, abi: SV, functionName: "getLiquidity", args: [l.args.id!] }).then((result) => ({ status: "success", result }), () => ({ status: "failure" }));
+  const viaMulticall = (c: PublicClient) => (async () => c.multicall({ contracts: cands.map((l) => ({ address: dex().stateView, abi: SV, functionName: "getLiquidity", args: [l.args.id!] })) as never, allowFailure: true }) as Promise<Res[]>)()
     .catch(() => [] as Res[]);
   const okAll = (r: Res[]) => r.length === cands.length && r.some((x) => x.status === "success");
   // the main RPC first, then the log RPC, then one read per pool: a failed read must not make a deep pool look empty
@@ -112,7 +111,7 @@ export interface TokenCheck {
   verdict: Verdict;
   riskScore: number;
   findings: Finding[];
-  pool: { version: 3 | 4; address: Address | Hex; fee: number; pair: "WETH" | "ETH"; liquidity: string; hooks?: Address } | null;
+  pool: { version: 3 | 4; address: Address | Hex; fee: number; pair: "WETH" | "ETH" | "WHYPE" | "HYPE"; liquidity: string; hooks?: Address } | null;
   /** The launchpad the token came from, its dev wallet, and whether it still trades on the launchpad's bonding curve. */
   launch: Launch | null;
   /** Who holds the supply: top holders, the dev's share, launch-block buyers. Null when it could not be read. */
@@ -132,7 +131,7 @@ const pct = (sent: bigint, got: bigint) => (sent > 0n ? Math.max(0, Number(((sen
 
 async function findPool(client: PublicClient, token: Address) {
   const pools = await Promise.all(FEES.map(async (fee) => {
-    const address = await client.readContract({ address: UNISWAP_V3_FACTORY, abi: FACTORY_ABI, functionName: "getPool", args: [WETH, token, fee] }).catch(() => undefined);
+    const address = await client.readContract({ address: dex().v3Factory, abi: FACTORY_ABI, functionName: "getPool", args: [dex().weth, token, fee] }).catch(() => undefined);
     if (!address || /^0x0{40}$/i.test(address)) return null;
     const liquidity = await client.readContract({ address, abi: POOL_ABI, functionName: "liquidity" }).catch(() => 0n);
     return { address: getAddress(address), fee, liquidity };
@@ -168,7 +167,7 @@ function pinClient(client: PublicClient, n: bigint): PublicClient {
   });
 }
 
-export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Date.now(), logs: PublicClient = logsClient, extras: { smartCount?: (wallets: string[]) => Promise<number> } = {}): Promise<TokenCheck> {
+export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Date.now(), logs: PublicClient = dex().logs, extras: { smartCount?: (wallets: string[]) => Promise<number> } = {}): Promise<TokenCheck> {
   const head = typeof rawClient.getBlockNumber === "function" ? await rawClient.getBlockNumber().catch(() => null) : null;
   const client = head ? pinClient(rawClient, head) : rawClient;
   const token = getAddress(raw);
@@ -200,12 +199,12 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
   }
   // holder and dev signals run beside the trade simulations; known tokens (USDG, stocks) skip them
   const sigT0 = Date.now();
-  const signals = TOKENS[token.toLowerCase()] ? Promise.resolve(null) : memecoinSignals(client, logs, token, { supply, decimals, launch, pool: pool?.address ?? null, smartCount: extras.smartCount }).catch(() => null);
+  const signals = dex().tokens[token.toLowerCase()] ? Promise.resolve(null) : memecoinSignals(client, logs, token, { supply, decimals, launch, pool: pool?.address ?? null, smartCount: extras.smartCount }).catch(() => null);
   // deeper tests (owner powers, time-locked and size-limited selling, liquidity owners) run beside the main ones
   type Extra = { findings: Finding[]; powers: Powers | null; liquidity: Liquidity | null };
   let extra: Promise<Extra> = Promise.resolve({ findings: [], powers: null, liquidity: null });
   const startExtra = (route: Route | null, liq: Promise<Liquidity | null> = Promise.resolve(null)) => {
-    if (TOKENS[token.toLowerCase()]) return;
+    if (dex().tokens[token.toLowerCase()]) return;
     const t0 = Date.now(), lap: Record<string, number> = {};
     const timed = <T,>(k: string, p: Promise<T>) => p.finally(() => { lap[k] = Date.now() - t0; });
     // time budgets: a slow RPC must not hold the whole report; a test that runs out shows as not tested
@@ -232,7 +231,7 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
     }
     return finish(res);
   };
-  if (TOKENS[token.toLowerCase()]) add("KNOWN_TOKEN", "info", `This is the real ${TOKENS[token.toLowerCase()]!.symbol}.`);
+  if (dex().tokens[token.toLowerCase()]) add("KNOWN_TOKEN", "info", `This is the real ${dex().tokens[token.toLowerCase()]!.symbol}.`);
   if (symbol === null || decimals === null) add("NOT_ERC20", "warn", "The contract does not answer symbol() or decimals(), so wallets cannot treat it as a normal token.");
   if (isBlocklisted(token)) {
     const e = blocklistEntries().find((b) => b.address.toLowerCase() === token.toLowerCase());
@@ -270,15 +269,15 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
       return done(finishV4(client, out, token, v4, add));
     }
     startExtra(null);
-    add("NO_POOL", "warn", "No Uniswap v3 or v4 pool against ETH or WETH with liquidity: it cannot be bought or sold there, and the buy and sell could not be simulated.");
+    add("NO_POOL", "warn", `No Uniswap v3 or v4 pool against ${dex().native} or ${dex().wrapped} with liquidity: it cannot be bought or sold there, and the buy and sell could not be simulated.`);
     return done(out);
   }
-  out.pool = { version: 3, address: pool.address, fee: pool.fee, pair: "WETH", liquidity: pool.liquidity.toString() };
+  out.pool = { version: 3, address: pool.address, fee: pool.fee, pair: dex().wrapped, liquidity: pool.liquidity.toString() };
   startExtra(v3Route(token, pool), v3Liquidity(client, logs, pool.address));
 
   // Buy
-  const buyData = encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: WETH, tokenOut: token, fee: pool.fee, recipient: BUYER, amountIn: BUY_WEI, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] });
-  const buyCall = { from: BUYER, to: SWAP_ROUTER_02, data: buyData, value: BUY_WEI };
+  const buyData = encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: dex().weth, tokenOut: token, fee: pool.fee, recipient: BUYER, amountIn: BUY_WEI, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] });
+  const buyCall = { from: BUYER, to: dex().swapRouter02, data: buyData, value: BUY_WEI };
   let bought = 0n;
   try {
     const [b] = await sim(client, [buyCall]);
@@ -300,13 +299,13 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
 
   // Sell, transfer and backdoors, each after the same buy
   const sellAmount = bought;
-  const approve = { from: BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [SWAP_ROUTER_02, maxUint256] }) };
-  const sellData = encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: token, tokenOut: WETH, fee: pool.fee, recipient: BUYER, amountIn: sellAmount, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] });
+  const approve = { from: BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [dex().swapRouter02, maxUint256] }) };
+  const sellData = encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: token, tokenOut: dex().weth, fee: pool.fee, recipient: BUYER, amountIn: sellAmount, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] });
   const transferCall = { from: BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "transfer", args: [STRANGER, sellAmount] }) };
   const [sellRes, transferRes, deep] = await Promise.all([
-    sim(client, [buyCall, approve, { from: BUYER, to: SWAP_ROUTER_02, data: sellData }]).catch(() => null),
+    sim(client, [buyCall, approve, { from: BUYER, to: dex().swapRouter02, data: sellData }]).catch(() => null),
     sim(client, [buyCall, transferCall]).catch(() => null),
-    probeReceivedToken(client, { chainId: 4663, from: BUYER, to: SWAP_ROUTER_02, data: buyData, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, sellAmount),
+    probeReceivedToken(client, { chainId: dex().chainId, from: BUYER, to: dex().swapRouter02, data: buyData, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, sellAmount),
   ]);
 
   const s = sellRes?.[2];
@@ -340,19 +339,19 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
 /** Buy and sell through the Universal Router on a v4 pool, then the same transfer and clawback tests. */
 async function finishV4(client: PublicClient, out: TokenCheck, token: Address, p: V4Key & { id: Hex; liquidity: bigint }, add: (c: string, s: Finding["severity"], m: string) => void): Promise<TokenCheck> {
   const native = p.currency0.toLowerCase() === NATIVE.toLowerCase() || p.currency1.toLowerCase() === NATIVE.toLowerCase();
-  const pairToken = native ? NATIVE : WETH;
-  out.pool = { version: 4, address: p.id, fee: p.fee, pair: native ? "ETH" : "WETH", liquidity: p.liquidity.toString(), hooks: p.hooks };
+  const pairToken = native ? NATIVE : dex().weth;
+  out.pool = { version: 4, address: p.id, fee: p.fee, pair: native ? dex().native : dex().wrapped, liquidity: p.liquidity.toString(), hooks: p.hooks };
   F_push(out, await assessHooks(client, [{ currency0: p.currency0, currency1: p.currency1, fee: p.fee, hooks: p.hooks }]));
   const key: V4Key = { currency0: p.currency0, currency1: p.currency1, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks };
   const buyZeroForOne = p.currency0.toLowerCase() === pairToken.toLowerCase();
   const ERC = parseAbi(["function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"]);
   // with WETH as the pair, the buyer wraps ETH and lets Permit2 and the router spend it first
   const prep = native ? [] : [
-    { from: BUYER, to: WETH, data: encodeFunctionData({ abi: WETH_DEPOSIT, functionName: "deposit" }), value: BUY_WEI },
-    { from: BUYER, to: WETH, data: encodeFunctionData({ abi: ERC, functionName: "approve", args: [PERMIT2, maxUint256] }) },
-    { from: BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [WETH, UNIVERSAL_ROUTER, (1n << 160n) - 1n, 281474976710655] }) },
+    { from: BUYER, to: dex().weth, data: encodeFunctionData({ abi: WETH_DEPOSIT, functionName: "deposit" }), value: BUY_WEI },
+    { from: BUYER, to: dex().weth, data: encodeFunctionData({ abi: ERC, functionName: "approve", args: [PERMIT2, maxUint256] }) },
+    { from: BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [dex().weth, dex().universalRouter, (1n << 160n) - 1n, 281474976710655] }) },
   ];
-  const buyCall = { from: BUYER, to: UNIVERSAL_ROUTER, data: v4SwapData(key, buyZeroForOne, BUY_WEI), value: native ? BUY_WEI : 0n };
+  const buyCall = { from: BUYER, to: dex().universalRouter, data: v4SwapData(key, buyZeroForOne, BUY_WEI), value: native ? BUY_WEI : 0n };
   let bought = 0n;
   try {
     const res = await sim(client, [...prep, buyCall]);
@@ -364,7 +363,7 @@ async function finishV4(client: PublicClient, out: TokenCheck, token: Address, p
       return finish(out);
     }
     const tr = parseLogs(b.logs ?? []).transfers.filter((t) => t.asset.toLowerCase() === token.toLowerCase());
-    const fromPm = tr.filter((t) => t.from.toLowerCase() === POOL_MANAGER.toLowerCase()).reduce((a, t) => a + t.amount, 0n);
+    const fromPm = tr.filter((t) => t.from.toLowerCase() === dex().poolManager.toLowerCase()).reduce((a, t) => a + t.amount, 0n);
     bought = tr.filter((t) => t.to.toLowerCase() === BUYER.toLowerCase()).reduce((a, t) => a + t.amount, 0n) - tr.filter((t) => t.from.toLowerCase() === BUYER.toLowerCase()).reduce((a, t) => a + t.amount, 0n);
     out.buy = { ok: true, taxPct: pct(fromPm, bought > 0n ? bought : 0n) };
     if (bought <= 0n) { add("VANISHING_TOKEN", "deny", "The buy goes through, but the tokens do not stay in the buyer's wallet."); return finish(out); }
@@ -376,13 +375,13 @@ async function finishV4(client: PublicClient, out: TokenCheck, token: Address, p
   const before = [...prep, buyCall];
   const sellCalls = [
     { from: BUYER, to: token, data: encodeFunctionData({ abi: ERC, functionName: "approve", args: [PERMIT2, maxUint256] }) },
-    { from: BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [token, UNIVERSAL_ROUTER, (1n << 160n) - 1n, 281474976710655] }) },
-    { from: BUYER, to: UNIVERSAL_ROUTER, data: v4SwapData(key, !buyZeroForOne, bought) },
+    { from: BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [token, dex().universalRouter, (1n << 160n) - 1n, 281474976710655] }) },
+    { from: BUYER, to: dex().universalRouter, data: v4SwapData(key, !buyZeroForOne, bought) },
   ];
   const [sellRes, transferRes, deep] = await Promise.all([
     sim(client, [...before, ...sellCalls]).catch(() => null),
     sim(client, [...before, { from: BUYER, to: token, data: encodeFunctionData({ abi: ERC, functionName: "transfer", args: [STRANGER, bought] }) }]).catch(() => null),
-    native ? probeReceivedToken(client, { chainId: 4663, from: BUYER, to: UNIVERSAL_ROUTER, data: buyCall.data, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, bought) : Promise.resolve({ pulledBy: [] as Address[] }),
+    native ? probeReceivedToken(client, { chainId: dex().chainId, from: BUYER, to: dex().universalRouter, data: buyCall.data, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, bought) : Promise.resolve({ pulledBy: [] as Address[] }),
   ]);
   const s = sellRes?.[before.length + 2];
   if (s) {
@@ -390,7 +389,7 @@ async function finishV4(client: PublicClient, out: TokenCheck, token: Address, p
       out.sell = { ok: false, taxPct: null, reason: decodeRevert(s.error?.data ?? s.returnData, s.error?.message) };
       add("HONEYPOT", "deny", `Buying works but selling reverts (${out.sell.reason}). This is a honeypot.`);
     } else {
-      const toPm = parseLogs(s.logs ?? []).transfers.filter((t) => t.asset.toLowerCase() === token.toLowerCase() && t.to.toLowerCase() === POOL_MANAGER.toLowerCase()).reduce((a, t) => a + t.amount, 0n);
+      const toPm = parseLogs(s.logs ?? []).transfers.filter((t) => t.asset.toLowerCase() === token.toLowerCase() && t.to.toLowerCase() === dex().poolManager.toLowerCase()).reduce((a, t) => a + t.amount, 0n);
       out.sell = { ok: true, taxPct: pct(bought, toPm) };
       taxFinding(add, "SELL", out.sell.taxPct);
     }
@@ -455,7 +454,7 @@ async function finishCurve(client: PublicClient, out: TokenCheck, token: Address
   const [sellRes, transferRes, deep] = await Promise.all([
     sim(client, [...prep, buyCall, approve, sellCall]).catch(() => null),
     sim(client, [...prep, buyCall, transferCall]).catch(() => null),
-    pair ? Promise.resolve({ pulledBy: [] as Address[] }) : probeReceivedToken(client, { chainId: 4663, from: BUYER, to: curve, data: buyCall.data, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, bought),
+    pair ? Promise.resolve({ pulledBy: [] as Address[] }) : probeReceivedToken(client, { chainId: dex().chainId, from: BUYER, to: curve, data: buyCall.data, value: BUY_WEI, overrides: { [BUYER]: { balance: toHex(10n ** 18n) } } }, token, bought),
   ]);
   const s = sellRes?.[prep.length + 2];
   if (s) {
@@ -492,7 +491,7 @@ async function acquire(client: PublicClient, pair: Address): Promise<{ calls: { 
     call = { from: BUYER, to: launch.curve, data: encodeFunctionData({ abi: PONS_CURVE, functionName: "buy", args: [BUY_WEI, 0n, BUYER] }), value: BUY_WEI };
   } else {
     const pool = await findPool(client, pair);
-    if (pool) call = { from: BUYER, to: SWAP_ROUTER_02, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: WETH, tokenOut: pair, fee: pool.fee, recipient: BUYER, amountIn: BUY_WEI, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }), value: BUY_WEI };
+    if (pool) call = { from: BUYER, to: dex().swapRouter02, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: dex().weth, tokenOut: pair, fee: pool.fee, recipient: BUYER, amountIn: BUY_WEI, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }), value: BUY_WEI };
   }
   if (!call) return null;
   const [r] = await sim(client, [call]);
@@ -506,32 +505,32 @@ const BIG_WEI = 10n ** 17n; // 0.1 ETH
 function v3Route(token: Address, pool: { address: Address; fee: number }): Route {
   return {
     label: "Uniswap v3", sink: pool.address, bigWei: BIG_WEI,
-    buy: (wei) => [{ from: DEEP_BUYER, to: SWAP_ROUTER_02, value: wei, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: WETH, tokenOut: token, fee: pool.fee, recipient: DEEP_BUYER, amountIn: wei, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }) }],
+    buy: (wei) => [{ from: DEEP_BUYER, to: dex().swapRouter02, value: wei, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: dex().weth, tokenOut: token, fee: pool.fee, recipient: DEEP_BUYER, amountIn: wei, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }) }],
     sell: (amt) => [
-      { from: DEEP_BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [SWAP_ROUTER_02, maxUint256] }) },
-      { from: DEEP_BUYER, to: SWAP_ROUTER_02, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: token, tokenOut: WETH, fee: pool.fee, recipient: DEEP_BUYER, amountIn: amt, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }) },
+      { from: DEEP_BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [dex().swapRouter02, maxUint256] }) },
+      { from: DEEP_BUYER, to: dex().swapRouter02, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "exactInputSingle", args: [{ tokenIn: token, tokenOut: dex().weth, fee: pool.fee, recipient: DEEP_BUYER, amountIn: amt, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n }] }) },
     ],
   };
 }
 function v4Route(token: Address, p: V4Key): Route {
   const native = p.currency0.toLowerCase() === NATIVE.toLowerCase() || p.currency1.toLowerCase() === NATIVE.toLowerCase();
-  const pairToken = native ? NATIVE : WETH;
+  const pairToken = native ? NATIVE : dex().weth;
   const key: V4Key = { currency0: p.currency0, currency1: p.currency1, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks };
   const zfo = p.currency0.toLowerCase() === pairToken.toLowerCase();
   return {
-    label: "Uniswap v4", sink: POOL_MANAGER, bigWei: BIG_WEI,
+    label: "Uniswap v4", sink: dex().poolManager, bigWei: BIG_WEI,
     buy: (wei) => [
       ...(native ? [] : [
-        { from: DEEP_BUYER, to: WETH, data: encodeFunctionData({ abi: WETH_DEPOSIT, functionName: "deposit" }), value: wei },
-        { from: DEEP_BUYER, to: WETH, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [PERMIT2, maxUint256] }) },
-        { from: DEEP_BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [WETH, UNIVERSAL_ROUTER, (1n << 160n) - 1n, 281474976710655] }) },
+        { from: DEEP_BUYER, to: dex().weth, data: encodeFunctionData({ abi: WETH_DEPOSIT, functionName: "deposit" }), value: wei },
+        { from: DEEP_BUYER, to: dex().weth, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [PERMIT2, maxUint256] }) },
+        { from: DEEP_BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [dex().weth, dex().universalRouter, (1n << 160n) - 1n, 281474976710655] }) },
       ]),
-      { from: DEEP_BUYER, to: UNIVERSAL_ROUTER, data: v4SwapData(key, zfo, wei), value: native ? wei : 0n },
+      { from: DEEP_BUYER, to: dex().universalRouter, data: v4SwapData(key, zfo, wei), value: native ? wei : 0n },
     ],
     sell: (amt) => [
       { from: DEEP_BUYER, to: token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [PERMIT2, maxUint256] }) },
-      { from: DEEP_BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [token, UNIVERSAL_ROUTER, (1n << 160n) - 1n, 281474976710655] }) },
-      { from: DEEP_BUYER, to: UNIVERSAL_ROUTER, data: v4SwapData(key, !zfo, amt) },
+      { from: DEEP_BUYER, to: PERMIT2, data: encodeFunctionData({ abi: PERMIT2_APPROVE, functionName: "approve", args: [token, dex().universalRouter, (1n << 160n) - 1n, 281474976710655] }) },
+      { from: DEEP_BUYER, to: dex().universalRouter, data: v4SwapData(key, !zfo, amt) },
     ],
   };
 }

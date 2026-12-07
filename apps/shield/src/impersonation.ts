@@ -1,5 +1,6 @@
 import { getAddress, parseAbi, type Address, type PublicClient } from "viem";
-import { TOKENS } from "./registry.js";
+import { TOKENS, type KnownToken } from "./registry.js";
+import { dex } from "./dex.js";
 
 /**
  * Fake tokens: a contract that calls itself USDG, NVDA or another token Heimdall knows, at a different address.
@@ -24,6 +25,9 @@ const NAMES: Record<string, string[]> = {
   DELL: ["Dell", "Dell Technologies"],
   USO: ["United States Oil Fund", "US Oil Fund"],
   SGOV: ["iShares 0-3 Month Treasury Bond"],
+  USDC: ["USD Coin"],
+  USDT0: ["USD₮0", "USDT", "Tether USD", "TetherToken"],
+  WHYPE: ["Wrapped HYPE"],
 };
 
 // Letters from other scripts that render like Latin ones, the usual trick for a ticker that looks identical.
@@ -41,16 +45,20 @@ export function normalizeTicker(s: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-const PROTECTED: { address: string; symbol: string; keys: Set<string> }[] = Object.entries(TOKENS).map(([address, t]) => ({
+type Protected = { address: string; symbol: string; keys: Set<string> }[];
+const protectedFor = (tokens: Record<string, KnownToken>): Protected => Object.entries(tokens).map(([address, t]) => ({
   address,
   symbol: t.symbol,
   keys: new Set([t.symbol, ...(NAMES[t.symbol] ?? [])].map(normalizeTicker).filter((k) => k.length >= 3)),
 }));
+const PROTECTED_BY_MAP = new WeakMap<object, Protected>();
 
 /** Which known token this one pretends to be, from its symbol and name; undefined for the real one or no match. */
-export function impersonates(address: string, symbol?: string, name?: string): { symbol: string; real: string; by: "symbol" | "name" } | undefined {
+export function impersonates(address: string, symbol?: string, name?: string, tokens: Record<string, KnownToken> = TOKENS): { symbol: string; real: string; by: "symbol" | "name" } | undefined {
   const a = address.toLowerCase();
-  if (TOKENS[a]) return undefined;
+  if (tokens[a]) return undefined;
+  let PROTECTED = PROTECTED_BY_MAP.get(tokens);
+  if (!PROTECTED) PROTECTED_BY_MAP.set(tokens, (PROTECTED = protectedFor(tokens)));
   const sym = symbol && symbol !== "UNKNOWN" ? normalizeTicker(symbol) : "";
   const nm = name ? normalizeTicker(name) : "";
   for (const p of PROTECTED) {
@@ -66,7 +74,8 @@ const caches = new WeakMap<PublicClient, Map<string, { symbol?: string; name?: s
 
 export async function fakeTokenCheck(client: PublicClient, token: Address) {
   const k = token.toLowerCase();
-  if (TOKENS[k]) return undefined;
+  const tokens = dex().tokens;
+  if (tokens[k]) return undefined;
   let cache = caches.get(client);
   if (!cache) caches.set(client, (cache = new Map()));
   let meta = cache.get(k);
@@ -79,5 +88,5 @@ export async function fakeTokenCheck(client: PublicClient, token: Address) {
     if (cache.size > 5_000) cache.delete(cache.keys().next().value!);
     cache.set(k, meta);
   }
-  return impersonates(token, meta.symbol, meta.name);
+  return impersonates(token, meta.symbol, meta.name, tokens);
 }

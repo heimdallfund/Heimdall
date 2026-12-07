@@ -1,6 +1,6 @@
 import { decodeAbiParameters, getAddress, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { LAUNCHPAD_CONTRACTS } from "./launchpad.js";
-import { POOL_MANAGER } from "./v4hooks.js";
+import { dex } from "./dex.js";
 import type { Finding } from "./types.js";
 import { eachWindow } from "./windowlogs.js";
 
@@ -20,7 +20,6 @@ export interface LpOwnership {
 }
 export interface Liquidity { pairEth: number | null; lp: LpOwnership | null; /** Liquidity was added to the pool and all of it has been taken out since. */ removed?: boolean }
 
-const WETH: Address = getAddress("0x0bd7d308f8e1639fab988df18a8011f41eacad73");
 const MINT_V3 = "0x7a53080ba414158be7ec69b987b5fb7d07dee101fe85488f0853ae16239d0bde";
 const INCREASE = "0x3067048beee31b25b2f1681f88dac838c8bba36af25bfb2b7cf7473a5847e35f";
 const MODIFY_V4 = "0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec";
@@ -58,7 +57,7 @@ async function classify(client: PublicClient, holders: Map<string, bigint>): Pro
 
 /** Uniswap v3: positions minted through the NonfungiblePositionManager are tracked to their NFT owner today. */
 export async function v3Liquidity(client: PublicClient, logs: PublicClient, pool: Address): Promise<Liquidity> {
-  const pairEth = await client.readContract({ address: WETH, abi: BAL, functionName: "balanceOf", args: [pool] }).then((b) => Number(b) / 1e18).catch(() => null);
+  const pairEth = await client.readContract({ address: dex().weth, abi: BAL, functionName: "balanceOf", args: [pool] }).then((b) => Number(b) / 1e18).catch(() => null);
   const mints = (await wideLogs(logs, { address: pool, topics: [MINT_V3] }).catch(() => [])).slice(-40);
   const holders = new Map<string, bigint>();
   const seen = new Set<string>();
@@ -91,7 +90,7 @@ export async function v3Liquidity(client: PublicClient, logs: PublicClient, pool
 /** Uniswap v4: ModifyLiquidity events of the pool, netted per position; a position manager's salt is the NFT id. */
 export async function v4Liquidity(client: PublicClient, logs: PublicClient, poolId: Hex, fromBlock = 1n): Promise<Liquidity> {
   // positions can only exist after the pool was initialized: scan from there
-  const mods = await wideLogs(logs, { address: POOL_MANAGER, topics: [MODIFY_V4, poolId] }, fromBlock).catch(() => []);
+  const mods = await wideLogs(logs, { address: dex().poolManager, topics: [MODIFY_V4, poolId] }, fromBlock).catch(() => []);
   const pos = new Map<string, { sender: Address; salt: Hex; liq: bigint }>();
   for (const m of mods) {
     const sender = getAddress(`0x${m.topics[2]!.slice(26)}`);
