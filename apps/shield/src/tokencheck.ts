@@ -225,9 +225,14 @@ export async function tokenCheck(rawClient: PublicClient, raw: Address, now = Da
     res.powers = x.powers; res.liquidity = x.liquidity; res.findings.push(...x.findings);
     // a launchpad's own fee hook is shared by every token it launched: a fact about the launchpad, not this token's dev
     const hook = res.pool?.hooks?.toLowerCase();
-    if (hook && LAUNCHPAD_HOOKS[hook]) for (const f of res.findings) if (f.code === "HOOK_TAKES_DELTA") {
-      f.severity = "info";
-      f.message = `Trades go through ${LAUNCHPAD_HOOKS[hook]}'s fee hook, shared by all its tokens. It sets the swap fee; the simulated amounts above include it.`;
+    if (hook && LAUNCHPAD_HOOKS[hook]) for (const f of res.findings) {
+      if (f.code === "HOOK_TAKES_DELTA") {
+        f.severity = "info";
+        f.message = `Trades go through ${LAUNCHPAD_HOOKS[hook]}'s fee hook, shared by all its tokens. It sets the swap fee; the simulated amounts above include it.`;
+      } else if (f.code === "HOOK_DYNAMIC_FEE") {
+        f.severity = "info";
+        f.message = `${LAUNCHPAD_HOOKS[hook]} sets the pool fee through its own hook, the same for every token it launched. The simulated buy and sell above paid it.`;
+      }
     }
     return finish(res);
   };

@@ -54,6 +54,10 @@ export const LAUNCHPAD_HOOKS: Record<string, string> = {
   "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044": "Pons",
   "0x745d717620052a97a22deee2e5eba59583f3e0cc": "Klik",
   "0xd23c94bd8cbeb48c169c020e16a844aeab2368cc": "Bottom.fun",
+  // Elysium (chain 99901)
+  "0x6b1216a40b65c83e9c9e18a562c446697b8cf8ec": "Montra",
+  "0xe0def4221b9840a610d4e7d55812a79a6431a8ec": "Ascend",
+  "0x8680965555dcea2a4c0ed3a29e59a8aa424e6acc": "Eleos",
 };
 
 const ABI = parseAbi([
