@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { DEFAULT_NETWORK, NetworkSwitch, type NetworkKey } from "@/components/NetworkSwitch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CODE_LABEL } from "@/lib/codes";
 import type { RadarSnapshot, RadarToken } from "@/lib/radar";
@@ -24,7 +25,7 @@ const vol = (t: RadarToken) => (t.buyEth1h ?? 0) + (t.sellEth1h ?? 0);
 const eth = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2));
 const usd = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `$${(n / 1_000).toFixed(1)}k` : `$${Math.round(n)}`);
 
-function Row({ t, now, ethUsd, rug }: { t: RadarToken; now: number; ethUsd: number | null; rug?: RugEvent }) {
+function Row({ t, now, ethUsd, rug, net: network }: { t: RadarToken; now: number; ethUsd: number | null; rug?: RugEvent; net: NetworkKey }) {
   const c = t.check;
   const hasVol = t.buyEth1h != null && t.sellEth1h != null;
   const total = hasVol ? vol(t) : t.buys1h + t.sells1h;
@@ -32,7 +33,7 @@ function Row({ t, now, ethUsd, rug }: { t: RadarToken; now: number; ethUsd: numb
   const buyShare = total ? Math.round(((hasVol ? t.buyEth1h! : t.buys1h) / total) * 100) : 0;
   const net = hasVol ? t.buyEth1h! - t.sellEth1h! : null;
   return (
-    <Link href={`/token-check/${t.token}`} className="card group flex flex-col gap-3 p-4 transition-colors hover:border-brand sm:flex-row sm:items-center sm:gap-5">
+    <Link href={`/token-check/${t.token}?chain=${network}`} className="card group flex flex-col gap-3 p-4 transition-colors hover:border-brand sm:flex-row sm:items-center sm:gap-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-[18px] font-semibold group-hover:text-brand">{t.symbol ?? `${t.token.slice(0, 8)}…`}</span>
@@ -50,7 +51,7 @@ function Row({ t, now, ethUsd, rug }: { t: RadarToken; now: number; ethUsd: numb
       <div className="grid grid-cols-3 gap-3 text-[13px] sm:w-[340px]">
         <div><div className="font-mono text-[17px] font-semibold">{t.buyers1h}</div><div className="text-muted">buyers 1h</div></div>
         {hasVol ? (
-          <div><div className="font-mono text-[17px] font-semibold">{eth(total)}<span className="text-[12px] font-normal text-muted"> ETH</span></div><div className="text-muted">vol 1h{ethUsd ? ` · ${usd(total * ethUsd)}` : ""}</div></div>
+          <div><div className="font-mono text-[17px] font-semibold">{eth(total)}<span className="text-[12px] font-normal text-muted"> {network === "elysium" ? "HYPE" : "ETH"}</span></div><div className="text-muted">vol 1h{ethUsd ? ` · ${usd(total * ethUsd)}` : ""}</div></div>
         ) : (
           <div><div className="font-mono text-[17px] font-semibold">{t.buys1h}<span className="text-muted">/</span>{t.sells1h}</div><div className="text-muted">buys/sells</div></div>
         )}
@@ -99,6 +100,7 @@ function RugAlerts({ log, now }: { log: RugLog | null; now: number }) {
 }
 
 export function RadarList() {
+  const [net, setNet] = useState<NetworkKey>(DEFAULT_NETWORK);
   const [snap, setSnap] = useState<RadarSnapshot | null>(null);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
@@ -111,7 +113,7 @@ export function RadarList() {
     let stop = false;
     const load = async () => {
       try {
-        const r = await fetch("/api/radar", { cache: "no-store" });
+        const r = await fetch(`/api/radar?chain=${net}`, { cache: "no-store" });
         if (r.ok) { const j = await r.json() as RadarSnapshot; if (!stop) { snapRef.current = j; setSnap(j); setError(false); } }
         else if (!stop) setError(true);
       } catch { if (!stop) setError(true); }
@@ -123,7 +125,7 @@ export function RadarList() {
     const loop = async () => { await load(); if (!stop) timer = setTimeout(loop, snapRef.current ? 60_000 : 10_000); };
     loop();
     return () => { stop = true; clearTimeout(timer); };
-  }, []);
+  }, [net]);
 
   const rugBy = useMemo(() => new Map((rugs?.events ?? []).map((e) => [e.token.toLowerCase(), e])), [rugs]);
   const rows = useMemo(() => {
@@ -134,6 +136,7 @@ export function RadarList() {
   const chip = (on: boolean) => `rounded-[3px] border px-3 py-1.5 font-mono text-[12px] uppercase tracking-wider ${on ? "border-ink bg-ink text-paper" : "border-line bg-panel text-muted hover:text-ink"}`;
   return (
     <section className="flex flex-col gap-4">
+      <NetworkSwitch value={net} onChange={(k) => { setNet(k); setSnap(null); snapRef.current = null; setError(false); }} className="self-start" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <button type="button" className={chip(filter === "all")} onClick={() => setFilter("all")}>All</button>
@@ -146,14 +149,14 @@ export function RadarList() {
           <button type="button" className={chip(sort === "new")} onClick={() => setSort("new")}>Newest</button>
         </div>
       </div>
-      {now !== null && <RugAlerts log={rugs} now={now} />}
+      {now !== null && net === "robinhood" && <RugAlerts log={rugs} now={now} />}
       {snap && now !== null && (
         <p className="text-[12.5px] text-muted">{snap.launched24h.toLocaleString("en-US")} tokens launched in the last 24 hours · showing the {snap.tokens.length} with the most buyers in the last hour · updated {ago(snap.generatedAt, now)} ago, refreshes every minute</p>
       )}
       {!snap && !error && <div className="card p-6 text-muted">Scanning the last 24 hours of launches…</div>}
       {!snap && error && <div className="card p-6 text-muted">The radar is scanning launches and running the first checks. This page updates by itself in a few seconds.</div>}
-      {snap && now !== null && (rows.length ? <div className="flex flex-col gap-2.5">{rows.map((t) => <Row key={t.token} t={t} now={now} ethUsd={snap.ethUsd ?? null} rug={rugBy.get(t.token.toLowerCase())} />)}</div> : <div className="card p-6 text-muted">Nothing matches this filter right now.</div>)}
-      <p className="text-[12.5px] leading-relaxed text-muted">A buyer is a wallet that received the token from its curve or pool in the last hour. Volume is the ETH paid in to buy plus the ETH paid out to sellers, read from the curve's and the pool's own trade events; net is in minus out. Dollar values use the Chainlink ETH price. A verdict is Token Check on the current chain state, refreshed every 45 minutes or sooner; open a token for the full report. Busy does not mean safe, and passing the checks does not mean the price will hold.</p>
+      {snap && now !== null && (rows.length ? <div className="flex flex-col gap-2.5">{rows.map((t) => <Row key={t.token} t={t} now={now} ethUsd={snap.ethUsd ?? null} rug={net === "robinhood" ? rugBy.get(t.token.toLowerCase()) : undefined} net={net} />)}</div> : <div className="card p-6 text-muted">Nothing matches this filter right now.</div>)}
+      <p className="text-[12.5px] leading-relaxed text-muted">A buyer is a wallet that received the token from its curve or pool in the last hour. Volume is the {net === "elysium" ? "HYPE" : "ETH"} paid in to buy plus the {net === "elysium" ? "HYPE" : "ETH"} paid out to sellers, read from the curve's and the pool's own trade events; net is in minus out. Dollar values use {net === "elysium" ? "the USDC/WHYPE Uniswap pool on Elysium" : "the Chainlink ETH price"}. A verdict is Token Check on the current chain state, refreshed every 45 minutes or sooner; open a token for the full report. Busy does not mean safe, and passing the checks does not mean the price will hold.</p>
     </section>
   );
 }
