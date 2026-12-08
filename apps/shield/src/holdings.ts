@@ -115,3 +115,26 @@ export async function flagHoldings(client: PublicClient, holdings: Holding[], o:
   const order = { danger: 0, review: 1 } as const;
   return flags.filter((f): f is TokenFlag => !!f).sort((a, b) => order[a.risk] - order[b.risk]);
 }
+
+/**
+ * Token balances from transfer logs: every token ever sent to the wallet (one log query over the whole chain, which
+ * Elysium's RPC serves), then its balance now. For chains without a token API.
+ */
+export async function logHoldings(client: PublicClient, owner: Address, maxTokens = 150): Promise<Holding[]> {
+  const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+  const topic = `0x${owner.slice(2).toLowerCase().padStart(64, "0")}`;
+  const logs = await client.request({ method: "eth_getLogs", params: [{ fromBlock: "0x0", toBlock: "latest", topics: [TRANSFER, null, topic] }] } as never).catch(() => []) as { address: string; topics: string[] }[];
+  const tokens = [...new Set(logs.filter((l) => l.topics.length === 3).map((l) => getAddress(l.address)))].slice(-maxTokens);
+  if (!tokens.length) return [];
+  const BAL = parseAbi(["function balanceOf(address) view returns (uint256)"]);
+  const res = await client.multicall({ contracts: tokens.flatMap((t) => [
+    { address: t, abi: BAL, functionName: "balanceOf", args: [owner] },
+    { address: t, abi: META, functionName: "symbol" }, { address: t, abi: META, functionName: "name" }, { address: t, abi: META, functionName: "decimals" },
+  ]) as never, allowFailure: true }).catch(() => []) as { status: string; result?: unknown }[];
+  return tokens.flatMap((token, i) => {
+    const [b, s, n, d] = res.slice(i * 4, i * 4 + 4);
+    const value = b?.status === "success" ? (b.result as bigint) : 0n;
+    if (!value) return [];
+    return [{ token, symbol: s?.status === "success" ? String(s.result).slice(0, 40) : "UNKNOWN", name: n?.status === "success" ? String(n.result).slice(0, 60) : null, decimals: d?.status === "success" ? Number(d.result) : 18, value }];
+  });
+}

@@ -1,7 +1,8 @@
 import { type Address, type Hex, type PublicClient, formatUnits, getAddress, pad, parseAbi, toEventSelector } from "viem";
 import { blocklistEntries, isBlocklisted } from "./blocklist.js";
 import { KNOWN_CONTRACTS } from "./chains.js";
-import { KNOWN_SPENDERS, knownSpender, knownToken, PERMIT2, TOKENS } from "./registry.js";
+import { KNOWN_SPENDERS, knownSpender, knownToken, PERMIT2 } from "./registry.js";
+import { dex } from "./dex.js";
 import type { CounterStore } from "./store.js";
 
 /**
@@ -128,7 +129,7 @@ async function explorerTokens(owner: Address, fetcher: typeof fetch, env: NodeJS
 }
 
 async function goldrush(owner: Address, fetcher: typeof fetch, env: NodeJS.ProcessEnv): Promise<Candidate[]> {
-  if (!env.GOLDRUSH_API_KEY) return [];
+  if (!env.GOLDRUSH_API_KEY || dex().chainId !== 4663) return [];
   const chain = env.GOLDRUSH_CHAIN ?? "robinhood-mainnet";
   try {
     const r = await fetcher(`https://api.covalenthq.com/v1/${chain}/approvals/${owner}/`, { headers: { authorization: `Bearer ${env.GOLDRUSH_API_KEY}` }, signal: AbortSignal.timeout(8_000) });
@@ -151,7 +152,7 @@ export async function scanWallet(ownerIn: Address, o: ScanOptions): Promise<Wall
   const sources: string[] = [];
   budget = new Budget(Number(env.SCAN_MAX_REQUESTS ?? 60));
 
-  const stateKey = `wallet:${owner.toLowerCase()}`;
+  const stateKey = dex().chainId === 4663 ? `wallet:${owner.toLowerCase()}` : `wallet:${dex().chainId}:${owner.toLowerCase()}`;
   // A wallet approves only after its first transaction: find that block with a binary search on the nonce
   // (needs an archive RPC; without one, or for a wallet that never sent a transaction, scan everything).
   const firstTx = async (): Promise<bigint | null> => {
@@ -169,7 +170,7 @@ export async function scanWallet(ownerIn: Address, o: ScanOptions): Promise<Wall
 
   // 0. pairs worth checking on every scan: known tokens × known protocol spenders, the blocklist and Shield's denied targets
   const watch = new Set([...Object.keys(KNOWN_SPENDERS), ...blocklistEntries().map((b) => b.address.toLowerCase()), ...(o.deniedTargets ?? [])]);
-  for (const t of Object.keys(TOKENS)) for (const sp of watch) add({ kind: "erc20", token: t, spender: sp });
+  for (const t of Object.keys(dex().tokens)) for (const sp of watch) add({ kind: "erc20", token: t, spender: sp });
   // which of the wallet's known spenders are blocklisted or denied right now; a change forces a full re-check
   const flagsOf = () => [...new Set([...cands.values()].map((c) => c.spender))].filter((sp) => isBlocklisted(sp) || o.deniedTargets?.has(sp)).sort().join(",");
 
@@ -214,7 +215,7 @@ export async function scanWallet(ownerIn: Address, o: ScanOptions): Promise<Wall
   if (held.length) sources.push("explorer token list");
   // Known tokens get a full history only while the wallet holds them; for the rest, step 0 still checks every known
   // protocol, blocklisted and Shield-denied spender directly, and an approval on a token you hold none of puts nothing at risk.
-  const known = Object.keys(TOKENS);
+  const known = Object.keys(dex().tokens);
   const knownBals = await (client.multicall({ contracts: known.map((t) => ({ address: t as Address, abi: ERC20, functionName: "balanceOf", args: [owner] })) as never, allowFailure: true }) as Promise<{ status: string; result?: bigint }[]>).catch(() => null);
   const heldKnown = known.filter((t, i) => !knownBals || knownBals[i]?.status !== "success" || (knownBals[i].result ?? 0n) > 0n);
   const tokenSet = new Set([...heldKnown, ...held, ...(prev?.tokens ?? []), ...recent.map((l) => l.address.toLowerCase())]);
@@ -294,7 +295,7 @@ export async function scanWallet(ownerIn: Address, o: ScanOptions): Promise<Wall
     if (amount === 0n) return;
     const info = tokInfo.get(c.token as Address) ?? { sym: "UNKNOWN", dec: 18, bal: 0n };
     const unlimited = c.kind === "permit2" ? amount >= P2_UNLIMITED : amount >= UNLIMITED;
-    const label = knownSpender(c.spender) ?? KNOWN_CONTRACTS[4663]?.[c.spender]?.name ?? null;
+    const label = knownSpender(c.spender) ?? KNOWN_CONTRACTS[dex().chainId as 4663]?.[c.spender]?.name ?? null;
     const isContract = codes.get(c.spender) ?? false;
     const reasons: string[] = []; let risk: Risk = "ok";
     if (isBlocklisted(c.spender)) { risk = "danger"; reasons.push("Spender is on the Heimdall blocklist of known drainers."); }
@@ -323,7 +324,7 @@ export async function scanWallet(ownerIn: Address, o: ScanOptions): Promise<Wall
   const reportSummary = { total: rows.length, danger: rows.filter((r) => r.risk === "danger").length, review: rows.filter((r) => r.risk === "review").length, atRiskUsd: Math.round(atRisk * 100) / 100 };
 
   if (o.store) {
-    const keep = list.filter((c) => !(watch.has(c.spender) && TOKENS[c.token]) || rows.some((r) => r.token.toLowerCase() === c.token && r.spender.toLowerCase() === c.spender));
+    const keep = list.filter((c) => !(watch.has(c.spender) && dex().tokens[c.token]) || rows.some((r) => r.token.toLowerCase() === c.token && r.spender.toLowerCase() === c.spender));
     // stop 20 blocks short of the head: a lagging node may not have their logs yet, and the next scan re-reads them
     const done = latest > 20n ? latest - 20n : latest;
     const next: ScanState = complete

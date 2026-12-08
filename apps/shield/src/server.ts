@@ -8,7 +8,7 @@ import { DEXES, withDex } from "./dex.js";
 const dexFor = (id: number) => DEXES[id]!;
 import { heimToken } from "./heim.js";
 import { summarize } from "./ai.js";
-import { alchemyHoldings, explorerHoldings, flagHoldings } from "./holdings.js";
+import { alchemyHoldings, explorerHoldings, flagHoldings, logHoldings } from "./holdings.js";
 import { isDemoSig, isDemoTx, purgeDemoTraffic, sweepDemoRecentOnce } from "./demo.js";
 import { countVerdict, listIncidents, recordHeartbeat, status, upsertIncident } from "./status.js";
 import { runWatch, subscribe, unsubscribe, validSubscription, webPushSender } from "./watch.js";
@@ -874,8 +874,31 @@ export function buildApp(opts: AppOptions = {}) {
     if (!isAddress(a)) return c.json({ error: "invalid_address" }, 400);
     const blocked = await admit(c, PRICE.wallet);
     if (blocked) return blocked;
-    const cacheKey = `walletcache:${a.toLowerCase()}`;
     const fresh = c.req.query("refresh") === "1";
+    const ch = (c.req.query("chain") ?? "").toLowerCase();
+    if (ch === "elysium" || ch === "99901") {
+      // Wallet Check on Elysium: approvals from chain 99901 logs, holdings from the Elysium explorer
+      const key = `walletcache:99901:${a.toLowerCase()}`;
+      const hit = fresh ? null : await store.fetch(key).catch(() => null);
+      if (hit) return c.json(JSON.parse(hit));
+      try {
+        const client = getClient(99901);
+        const elyEnv = { ...process.env, EXPLORER_API_URL: "https://elysium.kinetiq.xyz" };
+        const report = await withDex(99901, async () => {
+          const [r, holdings] = await Promise.all([
+            scanWallet(a as `0x${string}`, { client, store, env: elyEnv, deniedTargets: await deniedTargets() }),
+            logHoldings(client, a as `0x${string}`).then((h) => (h.length ? h : explorerHoldings(a as `0x${string}`, fetch, elyEnv))),
+          ]);
+          const tokens = await flagHoldings(client, holdings, { check: (t) => elyCheck(t) }).catch(() => []);
+          return Object.assign(r, { tokens, tokensChecked: holdings.length, chainId: 99901 });
+        });
+        await store.put(key, JSON.stringify(report), 60).catch(() => {});
+        return c.json(report);
+      } catch (e) {
+        return c.json({ error: "scan_failed", message: (e as Error).message.split("\n")[0] }, 502);
+      }
+    }
+    const cacheKey = `walletcache:${a.toLowerCase()}`;
     const hit = fresh ? null : await store.fetch(cacheKey).catch(() => null);
     if (hit) return c.json(JSON.parse(hit));
     try {
