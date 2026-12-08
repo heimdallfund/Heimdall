@@ -3,11 +3,12 @@
  * cron (api/cron.ts) calls it once per invocation. Everything that must survive between passes lives in `State`,
  * so a serverless run neither re-sends alerts nor repeats a daily job.
  */
-import { createPublicClient, createWalletClient, defineChain, fallback, getAddress, http, type Address } from "viem";
+import { createPublicClient, createWalletClient, defineChain, fallback, getAddress, http, parseAbi, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { collect } from "./collect.js";
 import { DEFAULTS, PAUSE_DEFAULTS, diff, evaluate, format, toPause } from "./rules.js";
 import { webhook } from "./notify.js";
+import { announce, payoutText } from "./announce.js";
 import { arenaRows, corporateActions, heartbeat, type HeartbeatAuth, watchAll, depositSnapshot, distributeFees, formatCorporateAction, postArena, postSnapshot, publishPassports, riskSync, runAutoInvest, sweepAutoInvestFees } from "./jobs.js";
 
 export type Env = Record<string, string | undefined>;
@@ -130,7 +131,16 @@ export async function runOnce(env: Env, state: State, log: (s: string) => void =
       const ely = createPublicClient({ chain: elysiumChain, transport: http(env.RPC_URL_ELYSIUM ?? elysiumChain.rpcUrls.default.http[0]) });
       const w = createWalletClient({ chain: elysiumChain, transport: http(env.RPC_URL_ELYSIUM ?? elysiumChain.rpcUrls.default.http[0]), account: privateKeyToAccount(env.RISK_REPORTER_KEY as `0x${string}`) });
       const r = await distributeFees(w as never, ely as never, getAddress(env.ELYSIUM_SPLITTER || ELYSIUM_SPLITTER), getAddress(ELYSIUM_USDC));
-      if (r) await send(`🔵 Fees distributed on Elysium\n${Number(r.amount) / 1e6} USDC split between $HEIM stakers and the treasury (${r.hash})`);
+      if (r) {
+        await send(`🔵 Fees distributed on Elysium\n${Number(r.amount) / 1e6} USDC split between $HEIM stakers and the treasury (${r.hash})`);
+        // public payout post (Telegram channel and X), only above ANNOUNCE_MIN_USDC so dust days stay quiet
+        const bps = Number(await ely.readContract({ address: getAddress(env.ELYSIUM_SPLITTER || ELYSIUM_SPLITTER), abi: parseAbi(["function stakerBps() view returns (uint16)"]), functionName: "stakerBps" }).catch(() => 5000));
+        const total = Number(r.amount) / 1e6, toStakers = (total * bps) / 10_000;
+        if (toStakers >= Number(env.ANNOUNCE_MIN_USDC ?? 1)) {
+          const a = await announce(env, payoutText({ toStakers, toTreasury: total - toStakers, hash: r.hash, explorer: "https://elysium.kinetiq.xyz" }));
+          if (a.failed.length) await send(`🟠 Payout announcement failed on ${a.failed.join(", ")}`);
+        }
+      }
     }, true);
   }
 

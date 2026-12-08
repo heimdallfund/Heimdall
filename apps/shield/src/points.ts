@@ -25,12 +25,17 @@ export const RULES = {
   referralCap: 25,       // qualified invites that earn points, per wallet per season
   stake: 25,             // first stake of at least 1,000 $HEIM
   pay: 25,               // first Heimdall Pay job of at least 10 USDG
+  guardianMultiplier: 2, // Guardians (5M+ $HEIM held or staked on Elysium) earn double on every award
 } as const;
 
 const FOREVER = 10 * 365 * 86_400;
 const w = (a: string) => a.toLowerCase();
 export type Reason = "revoke" | "report" | "deposit" | "checks" | "early" | "referral" | "action";
-export interface PointsEvent { at: number; reason: Reason; points: number; ref?: string }
+export interface PointsEvent { at: number; reason: Reason; points: number; ref?: string; guardian?: boolean }
+
+/** Points multiplier for a wallet (Guardian boost). Set by the server, which knows how to read $HEIM balances. */
+let boost: ((wallet: string) => Promise<number>) | undefined;
+export function setBoostHook(fn: typeof boost) { boost = fn; }
 
 /** Adds points once per `dedupe` key. Returns the points awarded (0 when already counted). */
 export async function award(store: CounterStore, wallet: string, reason: Reason, points: number, dedupe?: string, ref?: string, now = Date.now()): Promise<number> {
@@ -40,12 +45,14 @@ export async function award(store: CounterStore, wallet: string, reason: Reason,
     if (await store.fetch(k)) return 0;
     await store.put(k, "1", FOREVER);
   }
+  const mult = boost ? await boost(wallet).catch(() => 1) : 1;
+  points = Math.round(points * mult);
   await store.incr(`points:${w(wallet)}`, FOREVER, points);
   await store.incr(`points:${w(wallet)}:${reason}`, FOREVER, points);
   await store.addMember("points:wallets", w(wallet));
   const logKey = `points:${w(wallet)}:log`;
   const log = JSON.parse((await store.fetch(logKey)) ?? "[]") as PointsEvent[];
-  log.unshift({ at: now, reason, points, ref });
+  log.unshift({ at: now, reason, points, ref, ...(mult > 1 ? { guardian: true } : {}) });
   await store.put(logKey, JSON.stringify(log.slice(0, 25)), FOREVER);
   await store.remove("points:board"); // leaderboard cache
   if (QUALIFYING.has(reason)) await onQualified?.(store, wallet);

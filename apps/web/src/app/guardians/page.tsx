@@ -46,7 +46,7 @@ export default function Page() {
       <header className="flex flex-col gap-3">
         <span className="eyebrow">Guardians</span>
         <h1 className="max-w-[780px] text-[50px] md:text-[68px]">The wallets that hold the line.</h1>
-        <p className="max-w-[640px] text-[18px] leading-relaxed text-muted">Hold or stake {GUARDIAN_MIN.toLocaleString("en-US")} $HEIM and your wallet becomes a Guardian: 5x free Shield checks, a bigger cut on Signals, lower vault fees and a badge you can share. Staked $HEIM counts.</p>
+        <p className="max-w-[640px] text-[18px] leading-relaxed text-muted">Hold or stake {GUARDIAN_MIN.toLocaleString("en-US")} $HEIM and your wallet becomes a Guardian: 5x free Shield checks, 2x Guardian Points, a bigger cut on Signals, lower vault fees and a badge you can share. Staked $HEIM counts.</p>
         <LogoRow className="mt-1" items={[{ token: "HEIM", label: "Hold or stake $HEIM" }, { brand: "elysium", label: "Elysium" }]} />
         <div className="mt-2 flex flex-wrap gap-3"><Link href="/stake" className="btn btn-primary">Stake $HEIM</Link><Link href="/how-to-buy" className="btn">How to buy</Link></div>
       </header>

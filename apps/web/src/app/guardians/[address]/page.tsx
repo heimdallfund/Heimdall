@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
 }
 
 const big = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v.toLocaleString("en-US", { maximumFractionDigits: 0 }));
-const PERKS = ["5x free Shield checks per day", "95 / 5 Signals split for providers", "12.5% vault fee instead of 15%", "Guardian badge on the leaderboard"];
+const PERKS = ["5x free Shield checks per day", "2x Guardian Points on everything you earn", "95 / 5 Signals split for providers", "12.5% vault fee instead of 15%", "Guardian badge on the leaderboard"];
 
 async function Badge({ a }: { a: Address }) {
   await connection();

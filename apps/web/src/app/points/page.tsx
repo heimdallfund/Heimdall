@@ -44,6 +44,12 @@ export default function Page() {
         <h1 className="max-w-[780px] text-[50px] md:text-[68px]">Make the chain safer. Get on the board.</h1>
         <p className="max-w-[640px] text-[18px] leading-relaxed text-muted">Points go to people who actually reduce risk on Robinhood Chain. Every point comes from something checkable onchain or reviewed by a person.</p>
       </header>
+      <Link href="/guardians" className="card card-hover flex flex-wrap items-center gap-x-5 gap-y-2 border-brand/40 bg-brand-soft p-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand-3d-168.webp" alt="" width={36} height={44} />
+        <div className="flex min-w-0 flex-1 flex-col"><span className="text-[16px] font-semibold">Guardians earn 2x points</span><span className="text-[14px] text-muted">Hold or stake 5,000,000 $HEIM on Elysium and every point you earn counts double. Checked onchain when the points are awarded.</span></div>
+        <span className="font-mono text-[22px] font-semibold text-brand">2x</span>
+      </Link>
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {WAYS.map(([icon, t, pts, d, href]) => (
           <Link key={t} href={href} className="card card-hover flex flex-col gap-3 p-5">

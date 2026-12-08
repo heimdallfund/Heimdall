@@ -24,7 +24,7 @@ import { robinhoodMainnet } from "./chains.js";
 import { isBlocklisted } from "./blocklist.js";
 import { feedbackFile, feedbackHash, linkedAddress, linkedAgentId, linkIdentity, onchainReputation, payRecord, readIdentity, scorePassport, type Identity } from "./passport.js";
 import { describe as describeRisk, flagNames, LEVEL_NAME, readOracle, riskList, type RiskEntry } from "./risk.js";
-import { applyDepositSnapshot, claimRevoke, countCheck, decideReport, leaderboard, listReports, rememberFlagged, RULES, submitReport, walletPoints } from "./points.js";
+import { applyDepositSnapshot, claimRevoke, countCheck, decideReport, leaderboard, listReports, rememberFlagged, RULES, setBoostHook, submitReport, walletPoints } from "./points.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -308,6 +308,9 @@ export function buildApp(opts: AppOptions = {}) {
     }
     return BigInt(bal) >= BigInt(env.HEIM_HOLDER_MIN ?? "5000000000000000000000000") ? Number(env.HEIM_QUOTA_MULTIPLIER ?? 5) : 1;
   }
+
+  // Guardians earn double points on every award
+  setBoostHook(async (wallet) => ((await holderMultiplier(wallet)) > 1 ? RULES.guardianMultiplier : 1));
 
   async function quota(c: any, wallet: string, price?: bigint): Promise<Response | null> {
     if (c.get("paid")) return null;
