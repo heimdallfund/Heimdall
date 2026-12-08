@@ -5,7 +5,11 @@ import { relayHeaders } from "@/lib/relay";
 export async function GET(req: Request, ctx: { params: Promise<{ address: string }> }) {
   const { address } = await ctx.params;
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return Response.json({ error: "invalid_address" }, { status: 400 });
-  const refresh = new URL(req.url).searchParams.get("refresh") === "1" ? "?refresh=1" : "";
+  const sp = new URL(req.url).searchParams;
+  const q = new URLSearchParams();
+  if (sp.get("refresh") === "1") q.set("refresh", "1");
+  if (sp.get("chain") === "elysium") q.set("chain", "elysium");
+  const refresh = q.size ? `?${q}` : "";
   try {
     const res = await fetch(`${SHIELD_API_URL}/v1/wallet/${address}${refresh}`, {
       headers: relayHeaders(req.headers),

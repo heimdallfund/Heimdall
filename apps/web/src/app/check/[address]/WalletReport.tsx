@@ -9,7 +9,7 @@ import { ConnectButton } from "@/components/ConnectButton";
 import { WatchButton } from "@/components/WatchButton";
 import { Icon } from "@/components/Icons";
 import { ScanLoader } from "@/components/Motif";
-import { explorerAddress, short, chain } from "@/lib/config";
+import { explorerAddress as explorerAt, short, chain, elysium } from "@/lib/config";
 import { TokenIcon } from "@/components/TokenIcon";
 
 type Risk = "danger" | "review" | "ok";
@@ -31,7 +31,8 @@ const LABEL: Record<Risk, string> = { danger: "Danger", review: "Review", ok: "O
 
 export function score(s: Report["summary"]) { return Math.max(0, Math.min(100, 100 - s.danger * 35 - s.review * 8)); }
 
-export function WalletReport({ address }: { address: Address }) {
+export function WalletReport({ address, net = "elysium" }: { address: Address; net?: "robinhood" | "elysium" }) {
+  const target = net === "elysium" ? elysium : chain;
   const [r, setR] = useState<Report | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,18 +40,19 @@ export function WalletReport({ address }: { address: Address }) {
   const [allTokens, setAllTokens] = useState(false);
   const polls = useRef(0);
   const { address: me } = useAccount();
-  const pc = usePublicClient({ chainId: chain.id });
-  const { writeContractAsync } = useChainWrite();
+  const pc = usePublicClient({ chainId: target.id });
+  const { writeContractAsync } = useChainWrite(target);
   const own = !!me && me.toLowerCase() === address.toLowerCase();
+  const explorerAddress = (x: string) => explorerAt(x, target.id);
 
   const load = useCallback(async (refresh = false) => {
     try {
-      const res = await fetch(`/api/wallet/${address}${refresh ? "?refresh=1" : ""}`, { cache: "no-store" });
+      const res = await fetch(`/api/wallet/${address}?chain=${net}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
       const j = await res.json();
       if (!res.ok) { setErr(j.message ?? "Wallet Check is unavailable right now."); return; }
       setR(j); setErr(null);
     } catch { setErr("Wallet Check is unavailable right now."); }
-  }, [address]);
+  }, [address, net]);
   useEffect(() => { polls.current = 0; setR(null); load(); }, [load]);
   useEffect(() => { // keep scanning history until complete
     if (!r || r.complete || polls.current > 40) return;
@@ -84,7 +86,7 @@ export function WalletReport({ address }: { address: Address }) {
   const badTokens = flags.filter((t) => t.risk === "danger").length;
   const sc = Math.max(0, score(r.summary) - badTokens * 15 - (flags.length - badTokens) * 5);
   const risky = r.approvals.filter((x) => x.risk !== "ok");
-  const shareText = encodeURIComponent(`My Robinhood Chain wallet scores ${sc}/100 on Heimdall Wallet Check${risky.length ? `, ${risky.length} risky approval${risky.length > 1 ? "s" : ""} found` : ", no risky approvals"}. Check yours:`);
+  const shareText = encodeURIComponent(`My ${net === "elysium" ? "Elysium" : "Robinhood Chain"} wallet scores ${sc}/100 on Heimdall Wallet Check${risky.length ? `, ${risky.length} risky approval${risky.length > 1 ? "s" : ""} found` : ", no risky approvals"}. Check yours:`);
   const shareUrl = encodeURIComponent(typeof window === "undefined" ? "" : `${location.origin}/check`);
 
   return (
