@@ -14,7 +14,7 @@ export async function Stakers() {
     <section aria-labelledby="stakers" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="stakers" className="display text-[35px]">Stakers</h2>
-        <p className="text-[13px] text-muted">{n(b.count)} wallet{b.count === 1 ? "" : "s"} · {n(b.total)} $HEIM staked · live from Robinhood Chain</p>
+        <p className="text-[13px] text-muted">{n(b.count)} wallet{b.count === 1 ? "" : "s"} · {n(b.total)} $HEIM staked · live from Elysium</p>
       </div>
       {b.stakers.length === 0 ? (
         <p className="card p-6 text-[15px] text-muted">No one has staked yet. The first staker takes 100% of the stakers&apos; share of fees.</p>
@@ -25,7 +25,7 @@ export async function Stakers() {
             <tbody>{b.stakers.map((s, i) => (
               <tr key={s.address} className="border-t border-line">
                 <td className="px-5 py-3 font-mono text-[14px] text-muted">{i + 1}</td>
-                <td className="px-5 py-3 font-mono text-[14px]"><a href={explorerAddress(s.address)} className="hover:text-brand">{short(s.address)}</a></td>
+                <td className="px-5 py-3 font-mono text-[14px]"><a href={explorerAddress(s.address, 99901)} className="hover:text-brand">{short(s.address)}</a></td>
                 <td className="px-5 py-3 text-right font-mono text-[14px]">{n(s.staked)}</td>
                 <td className="px-5 py-3 text-right font-mono text-[14px]">{(s.share * 100).toFixed(2)}%</td>
                 <td className="px-5 py-3 text-right font-mono text-[14px] text-allow">{s.usdgPerWeek === null ? "—" : n(s.usdgPerWeek, 2)}</td>
