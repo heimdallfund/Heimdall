@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "chainId": "99901",
+  "createdAt": 1796737157291,
+  "meta": {
+    "name": "Heimdall: route fees to $HEIM stakers",
+    "description": "Signals treasury, factory fee recipient and 0 vault(s) → HeimdallFeeSplitter; $HEIM holder terms on the factory and Signals"
+  },
+  "transactions": [
+    {
+      "to": "0x07d6aa3410c275fc3599614a40ba987d00013d31",
+      "value": "0",
+      "data": "0x79ba5097"
+    },
+    {
+      "to": "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
+      "value": "0",
+      "data": "0xf0f4426000000000000000000000000007d6aa3410c275fc3599614a40ba987d00013d31"
+    },
+    {
+      "to": "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a",
+      "value": "0",
+      "data": "0x30f738be000000000000000000000000000000000000000000000000000000000000006400000000000000000000000007d6aa3410c275fc3599614a40ba987d00013d31"
+    },
+    {
+      "to": "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
+      "value": "0",
+      "data": "0xc3d1af58000000000000000000000000d37ab75abe2484936d278f6a588bafef2b8baf200000000000000000000000000000000000000000000422ca8b0a00a42500000000000000000000000000000000000000000000000000000000000000000001f4"
+    }
+  ]
+}

@@ -55,10 +55,10 @@ export const ELYSIUM_ADDRESSES = {
   pay: addr(process.env.NEXT_PUBLIC_ELYSIUM_PAY_ADDRESS) ?? ("0xbaac8f4d4a5e0b6978540fd7febd506052b6819a" as Address),
   riskOracle: addr(process.env.NEXT_PUBLIC_ELYSIUM_RISK_ORACLE_ADDRESS) ?? ("0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75" as Address),
   guardModule: addr(process.env.NEXT_PUBLIC_ELYSIUM_GUARD_MODULE_ADDRESS) ?? ("0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3" as Address),
-  /** $HEIM staking set on Elysium: deployed after $HEIM launches there */
-  staking: addr(process.env.NEXT_PUBLIC_ELYSIUM_STAKING_ADDRESS),
-  splitter: addr(process.env.NEXT_PUBLIC_ELYSIUM_SPLITTER_ADDRESS),
-  heimHolder: addr(process.env.NEXT_PUBLIC_ELYSIUM_HEIM_HOLDER_ADDRESS),
+  /** $HEIM staking set on Elysium, deployed 2026-12-08 after $HEIM launched on Montra (rewards in USDC, 50% of fees) */
+  staking: addr(process.env.NEXT_PUBLIC_ELYSIUM_STAKING_ADDRESS) ?? ("0xd32e87a8d45820a9ccacc979e4a99d68c682d781" as Address),
+  splitter: addr(process.env.NEXT_PUBLIC_ELYSIUM_SPLITTER_ADDRESS) ?? ("0x07d6aa3410c275fc3599614a40ba987d00013d31" as Address),
+  heimHolder: addr(process.env.NEXT_PUBLIC_ELYSIUM_HEIM_HOLDER_ADDRESS) ?? ("0xd37ab75abe2484936d278f6a588bafef2b8baf20" as Address),
   whype: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81" as Address,
 };
 

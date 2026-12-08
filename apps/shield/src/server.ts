@@ -5,6 +5,7 @@ import { openApi } from "./openapi.js";
 import { agentCard, handleA2A } from "./a2a.js";
 import { tokenCheck } from "./tokencheck.js";
 import { withDex } from "./dex.js";
+import { heimToken } from "./heim.js";
 import { summarize } from "./ai.js";
 import { alchemyHoldings, explorerHoldings, flagHoldings } from "./holdings.js";
 import { isDemoSig, isDemoTx, purgeDemoTraffic, sweepDemoRecentOnce } from "./demo.js";
@@ -42,7 +43,6 @@ import { buildRadar, runChecks, type RadarCheck, type RadarSnapshot } from "./ra
 import { learnSmartMoney, smartCount } from "./smart.js";
 import { evaluateDue, recordPrediction, scorecard } from "./bench.js";
 import { noteOutcome, recordSeen, rugLog, sweepRugs, type RugEvent } from "./rugs.js";
-import { heimToken } from "./heim.js";
 import { storeFromEnv, type CounterStore } from "./store.js";
 import { checkDailyQuota, checkRate, identify, limitsFromEnv, type Caller, type LimitsConfig } from "./limits.js";
 
@@ -295,6 +295,7 @@ export function buildApp(opts: AppOptions = {}) {
    *  HEIM_ADDRESS (held only). HEIM_HOLDER_MIN in raw units with 18 decimals, HEIM_QUOTA_MULTIPLIER. */
   async function holderMultiplier(wallet: string): Promise<number> {
     // $HEIM lives on Elysium: HeimdallHolderBalance there once deployed; until then $HEIM itself, found on its own when it launches on Montra
+    // HeimdallHolderBalance on Elysium (held + staked $HEIM) from env; else $HEIM itself, found on its own on Montra
     const heim = env.HEIM_HOLDER_ADDRESS_ELYSIUM || (await heimToken(store, getClient(99901), env.HEIM_ADDRESS_ELYSIUM && isAddress(env.HEIM_ADDRESS_ELYSIUM) ? env.HEIM_ADDRESS_ELYSIUM : undefined).catch(() => null));
     if (!heim || !isAddress(heim)) return 1;
     const key = `heim:${wallet.toLowerCase()}`;

@@ -43,6 +43,21 @@ const BATCHES: Batch[] = [{
     const owners = await Promise.all([E.signals, E.pay, E.riskOracle, E.guardModule].map((a) => c.readContract({ address: a, abi: OWNABLE, functionName: "owner" })));
     return owners.every((o) => getAddress(o) === getAddress(E.adminSafe));
   },
+}, {
+  id: "elysium-route-fees",
+  title: "Route Elysium fees to $HEIM stakers",
+  detail: "The Safe takes the fee splitter, Signals and Pay send their fees to it (half to stakers in USDC, half to the treasury), and Signals gives $HEIM holders the 95/5 split.",
+  safe: E.adminSafe,
+  calls: [
+    { to: "0x07d6aa3410c275fc3599614a40ba987d00013d31", data: "0x79ba5097", label: "HeimdallFeeSplitter.acceptOwnership()" },
+    { to: "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a", data: "0xf0f4426000000000000000000000000007d6aa3410c275fc3599614a40ba987d00013d31", label: "HeimdallSignals.setTreasury(fee splitter)" },
+    { to: "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a", data: "0x30f738be000000000000000000000000000000000000000000000000000000000000006400000000000000000000000007d6aa3410c275fc3599614a40ba987d00013d31", label: "HeimdallPay.setFee(1%, fee splitter)" },
+    { to: "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a", data: "0xc3d1af58000000000000000000000000d37ab75abe2484936d278f6a588bafef2b8baf200000000000000000000000000000000000000000000422ca8b0a00a42500000000000000000000000000000000000000000000000000000000000000000001f4", label: "HeimdallSignals.setHolderTerms($HEIM 5,000,000, 95/5)" }
+  ] as Call[],
+  done: async (c) => {
+    const owner = await c.readContract({ address: E.splitter!, abi: OWNABLE, functionName: "owner" });
+    return getAddress(owner) === getAddress(E.adminSafe);
+  },
 }];
 
 /** One call goes straight to its target; several go through MultiSendCallOnly (delegatecall). */
@@ -144,7 +159,7 @@ export function SafeSigner() {
             <ul className="divide-y divide-line">
               {b.calls.map((c) => (
                 <li key={c.to} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-[14px]">
-                  <span className="font-medium">{c.label}.acceptOwnership()</span>
+                  <span className="font-medium">{c.label.includes("(") ? c.label : `${c.label}.acceptOwnership()`}</span>
                   <a href={explorerAddress(c.to, elysium.id)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-muted hover:underline">{short(c.to)}</a>
                 </li>
               ))}

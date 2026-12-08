@@ -31,6 +31,9 @@ export const elysiumChain = defineChain({
 /** HeimdallRiskOracle on Elysium, deployed 2026-12-07 at block 19,374,098; owned by the Elysium admin Safe. */
 export const ELYSIUM_RISK_ORACLE: Address = "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75";
 export const ELYSIUM_DEPLOY_BLOCK = 19_374_098n;
+/** $HEIM fee splitter on Elysium (50% of fees to stakers, in USDC), deployed 2026-12-08. */
+export const ELYSIUM_SPLITTER: Address = "0x07d6aa3410c275fc3599614a40ba987d00013d31";
+export const ELYSIUM_USDC: Address = "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65";
 
 export type State = {
   active: string[];
@@ -121,6 +124,13 @@ export async function runOnce(env: Env, state: State, log: (s: string) => void =
       if (env.AUTOINVEST) await sweepAutoInvestFees(w, client as never, getAddress(env.AUTOINVEST)).catch((e) => send(`🟠 Auto-Invest fee sweep failed\n${(e as Error).message}`));
       const r = await distributeFees(w, client as never, getAddress(env.SPLITTER!), getAddress(env.USDG!));
       if (r) await send(`🔵 Fees distributed\n${Number(r.amount) / 1e6} USDG split between $HEIM stakers and the treasury (${r.hash})`);
+    }, true);
+    // Elysium: $HEIM stakers are paid there in USDC; distribute() is open to anyone, the reporter key pays the gas in HYPE
+    if (env.RISK_REPORTER_KEY && env.ELYSIUM_SPLITTER !== "off") await step("Fee distribution (Elysium)", async () => {
+      const ely = createPublicClient({ chain: elysiumChain, transport: http(env.RPC_URL_ELYSIUM ?? elysiumChain.rpcUrls.default.http[0]) });
+      const w = createWalletClient({ chain: elysiumChain, transport: http(env.RPC_URL_ELYSIUM ?? elysiumChain.rpcUrls.default.http[0]), account: privateKeyToAccount(env.RISK_REPORTER_KEY as `0x${string}`) });
+      const r = await distributeFees(w as never, ely as never, getAddress(env.ELYSIUM_SPLITTER || ELYSIUM_SPLITTER), getAddress(ELYSIUM_USDC));
+      if (r) await send(`🔵 Fees distributed on Elysium\n${Number(r.amount) / 1e6} USDC split between $HEIM stakers and the treasury (${r.hash})`);
     }, true);
   }
 

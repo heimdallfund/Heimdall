@@ -11,6 +11,9 @@
     "HeimdallSignals": "0x7395de45929d70e1b09b1b1ecddf8d6d7269fc0a",
     "HeimdallPay": "0xbaac8f4d4a5e0b6978540fd7febd506052b6819a",
     "HeimdallRiskOracle": "0xe46d68aab0eaa61f00fa0fd5f52f94b9dcdf7e75",
-    "HeimdallGuardModule": "0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3"
+    "HeimdallGuardModule": "0x9780c98ffc73f4cf78f651c7cf9728d29f9a15f3",
+    "HeimdallStaking": "0xd32e87a8d45820a9ccacc979e4a99d68c682d781",
+    "HeimdallFeeSplitter": "0x07d6aa3410c275fc3599614a40ba987d00013d31",
+    "HeimdallHolderBalance": "0xd37ab75abe2484936d278f6a588bafef2b8baf20"
   }
 }

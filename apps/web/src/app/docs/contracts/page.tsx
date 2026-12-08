@@ -48,6 +48,9 @@ export default function Page() {
         ["HeimdallRiskOracle", "Onchain risk levels of known-bad addresses, free to read", eLink(ELYSIUM_ADDRESSES.riskOracle)],
         ["HeimdallGuardModule", "Safe module: agents spend with Shield receipts and daily limits", eLink(ELYSIUM_ADDRESSES.guardModule)],
         ["$HEIM", "The Heimdall token, launched on Montra", <Suspense key="heim" fallback="…"><HeimLink /></Suspense>],
+        ["HeimdallStaking", "Stake $HEIM, earn USDC", eLink(ELYSIUM_ADDRESSES.staking!)],
+        ["HeimdallFeeSplitter", "Sends 50% of every fee to stakers, the rest to the treasury", eLink(ELYSIUM_ADDRESSES.splitter!)],
+        ["HeimdallHolderBalance", "Holder status = $HEIM held + staked", eLink(ELYSIUM_ADDRESSES.heimHolder!)],
         ["USDC", "Settlement currency (canonical, bridged from HyperEVM)", eLink(ELYSIUM_ADDRESSES.usdc)],
       ]} />
       <p>Deployed 2026-12-07 at block 19,374,098 with the same code as on Robinhood Chain. Admin Safe (2 of 3 signers, the same owners): {eLink(ELYSIUM_ADDRESSES.adminSafe)}. Every contract is source-verified on the Elysium explorer. $HEIM lives on Elysium. Vaults and Auto-Invest stay on Robinhood Chain: they need its stock tokens and Chainlink feeds.</p>
