@@ -8,6 +8,7 @@ import { Faq, Steps } from "@/components/ProductSections";
 import { LaunchBanner, AuditNotice } from "@/components/Preview";
 import { StakePanel } from "./StakePanel";
 import { Stakers } from "./Stakers";
+import { StakeStats } from "./StakeStats";
 import { Suspense } from "react";
 
 import { LogoRow } from "@/components/BrandLogo";
@@ -22,6 +23,7 @@ async function Panel() {
   return (
     <>
       <Providers><StakePanel staking={staking} heim={heim} /></Providers>
+      <Suspense fallback={<div className="h-[220px] animate-pulse rounded-xl border border-line bg-ice" />}><StakeStats /></Suspense>
       <Suspense fallback={<div className="h-[160px] animate-pulse rounded-xl border border-line bg-ice" />}><Stakers /></Suspense>
     </>
   );

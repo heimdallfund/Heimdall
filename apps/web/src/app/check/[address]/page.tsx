@@ -7,6 +7,7 @@ import { getAddress, isAddress, type Address } from "viem";
 import { Providers } from "@/components/Providers";
 import { explorerAddress, short } from "@/lib/config";
 import { WalletReport } from "./WalletReport";
+import { HolderBadge } from "./HolderBadge";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export async function generateMetadata({ params }: { params: Promise<{ address: string }> }): Promise<Metadata> {
@@ -34,6 +35,7 @@ async function Content({ params, searchParams }: { params: Promise<{ address: st
         <div className="flex flex-wrap gap-2">{(["elysium", "robinhood"] as const).map((n) => <Link key={n} href={`/check/${a}?chain=${n}`} className={`inline-flex min-h-9 items-center gap-2 rounded-sm border px-3 text-[13px] font-medium ${n === net ? "border-brand/40 bg-brand-soft text-brand" : "border-line text-muted hover:text-ink"}`}><BrandLogo name={n} size={16} />{n === "elysium" ? "Elysium" : "Robinhood Chain"}</Link>)}</div>
         <h1 className="text-[38px] md:text-[47px]">Approvals of <a href={explorerAddress(a, cid)} target="_blank" rel="noopener" className="font-mono text-[0.8em] hover:underline">{short(a)}</a></h1>
       </div>
+      <Suspense fallback={null}><HolderBadge address={a} /></Suspense>
       <Providers><WalletReport key={net} address={a} net={net} /></Providers>
     </div>
   );

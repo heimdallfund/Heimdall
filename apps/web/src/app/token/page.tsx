@@ -6,8 +6,10 @@ import { Icon } from "@/components/Icons";
 import { readHeimSupply } from "@/lib/heimSupply";
 import { heimAddress } from "@/lib/heim";
 import { readHeimMarket } from "@/lib/heimMarket";
+import { aprOf, readStakingStats } from "@/lib/stakingStats";
+import Link from "next/link";
 
-import { LogoRow } from "@/components/BrandLogo";
+import { BrandLogo, LogoRow } from "@/components/BrandLogo";
 import { HEIM_CHAIN } from "@/lib/heim";
 export const metadata: Metadata = { title: "$HEIM", description: "The Heimdall token: holding it makes the guardian cheaper to use." };
 
@@ -44,8 +46,9 @@ const bigFmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n.toLocal
 /** Live market data: price, market cap, holders, graduation and staking. Refreshed on every visit (cached a minute upstream). */
 async function Market() {
   await connection();
-  const m = await readHeimMarket().catch(() => null);
+  const [m, st] = await Promise.all([readHeimMarket().catch(() => null), readStakingStats().catch(() => null)]);
   if (!m) return null;
+  const apr = st ? aprOf(st, m.priceUsd) : null;
   const cells: [string, string, string?][] = [
     ["Price", m.priceUsd !== null ? usdFmt(m.priceUsd) : "—", m.priceEth !== null ? `${m.priceEth.toPrecision(3)} HYPE` : undefined],
     ["Market cap", m.marketCapUsd !== null ? usdFmt(m.marketCapUsd) : "—", "circulating supply"],
@@ -55,18 +58,19 @@ async function Market() {
   return (
     <section aria-labelledby="market" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><h2 id="market" className="display text-[35px]">Market</h2>
-        <p className="text-[13px] text-muted">Live from Elysium · price from its Uniswap v4 pool, HYPE/USD from the USDC/WHYPE pool</p></div>
+        <p className="inline-flex items-center gap-1.5 text-[13px] text-muted"><BrandLogo name="elysium" size={14} />Live from Elysium · <BrandLogo name="uniswap" size={14} />price from its Uniswap v4 pool, HYPE/USD from the USDC/WHYPE pool</p></div>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {cells.map(([k, v, sub]) => <div key={k} className="bg-panel p-5"><dt className="text-[13px] text-muted">{k}</dt><dd className="mt-1.5 font-mono text-[20px]">{v}</dd>{sub && <dd className="mt-0.5 text-[12.5px] text-muted">{sub}</dd>}</div>)}
       </dl>
-      {m.progressPct !== null && (
-        <div className="card flex flex-col gap-2 p-5">
-          <div className="flex items-baseline justify-between text-[14px]"><span className="font-semibold">On the Pons bonding curve</span><span className="font-mono">{m.progressPct.toFixed(1)}% to graduation</span></div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-ice"><div className="h-full bg-brand" style={{ width: `${Math.min(100, m.progressPct)}%` }} /></div>
-          <p className="text-[13px] text-muted">At 100% the curve graduates: its liquidity moves to a Uniswap pool and is locked for good.</p>
-        </div>
+      {st && (
+        <Link href="/stake" className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-5 hover:border-brand/40">
+          <span className="inline-flex items-center gap-2 text-[15px] font-semibold">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/brand-3d-168.webp" alt="" width={16} height={19} />Staking</span>
+          <span className="text-[14px] text-muted">APR now <span className="font-mono text-ink">{apr === null ? "—" : `${(apr * 100).toFixed(1)}%`}</span></span>
+          <span className="text-[14px] text-muted">Paid to stakers <span className="font-mono text-ink">{usdFmt(st.distributed)}</span></span>
+          <span className="text-[14px] text-muted">Paying <span className="font-mono text-ink">{usdFmt(st.perDay)}</span> / day</span>
+          <span className="ml-auto text-[14px] font-medium text-brand">Stake $HEIM →</span>
+        </Link>
       )}
-      {m.graduated && <p className="text-[13px] text-muted">Graduated: trading on Uniswap with locked liquidity.</p>}
     </section>
   );
 }
