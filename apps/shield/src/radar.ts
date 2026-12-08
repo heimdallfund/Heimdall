@@ -1,11 +1,11 @@
 import { getAddress, parseAbi, parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 import { LAUNCHPAD_HOOKS } from "./launchpad.js";
-import { POOL_MANAGER, UNIVERSAL_ROUTER } from "./v4hooks.js";
+import { dex } from "./dex.js";
 import type { TokenCheck } from "./tokencheck.js";
-import { TOKENS } from "./registry.js";
 
 /**
- * Launch Radar: every token launched on Robinhood Chain in the last 24 hours (Pons bonding curves, new Uniswap v4 pools
+ * Launch Radar: every token launched in the last 24 hours on the network of the current dex() (Robinhood Chain:
+ * Pons bonding curves; both networks: launchpad hooks and other new Uniswap v4 pools
  * against ETH, new Uniswap v3 pools against WETH), ranked by how many different wallets bought it in the last hour,
  * with Heimdall's Token Check verdict for the busiest ones. Every number is counted from onchain events; nothing is
  * a prediction.
@@ -13,10 +13,7 @@ import { TOKENS } from "./registry.js";
 
 const PONS_FACTORY: Address = "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e";
 const PONS_LAUNCH = "0x8d4aad4953d0ca700d468f3753aa14432d1b35b43ec6409f051fb6aa43a89607";
-const V3_FACTORY: Address = "0x1f7d7550b1b028f7571e69a784071f0205fd2efa";
-const WETH = "0x0bd7d308f8e1639fab988df18a8011f41eacad73";
 const NATIVE = "0x0000000000000000000000000000000000000000";
-const SWAP_ROUTER_02 = "0xcaf681a66d020601342297493863e78c959e5cb2";
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const INIT = parseAbiItem("event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)");
 const POOL_CREATED = parseAbiItem("event PoolCreated(address indexed token0, address indexed token1, uint24 indexed fee, int24 tickSpacing, address pool)");
@@ -59,7 +56,7 @@ export interface RadarCheck {
   devDumped?: number | null;
   checkedAt: number;
 }
-export interface RadarSnapshot { generatedAt: number; block: string; launched24h: number; ethUsd: number | null; tokens: RadarToken[] }
+export interface RadarSnapshot { generatedAt: number; block: string; launched24h: number; ethUsd: number | null; tokens: RadarToken[]; chainId?: number; native?: "ETH" | "HYPE" }
 
 interface Launch { token: Address; venue: string; block: bigint; market: Set<string>; curve?: string; v4?: { id: Hex; eth: 0 | 1 }[]; v3?: { pool: string; eth: 0 | 1 }[] }
 
@@ -69,11 +66,12 @@ const topicAddr = (t: string) => getAddress(`0x${t.slice(26)}`);
 /** Tokens launched in the window, with the addresses that make up their market (curve, pool, pool manager, routers). */
 async function launches(logs: PublicClient, from: bigint, to: bigint): Promise<Map<string, Launch>> {
   const out = new Map<string, Launch>();
-  const routers = [UNIVERSAL_ROUTER.toLowerCase(), SWAP_ROUTER_02];
+  const D = dex(), POOL_MANAGER = D.poolManager, WETH = D.weth.toLowerCase();
+  const routers = [D.universalRouter.toLowerCase(), D.swapRouter02.toLowerCase()];
   const [pons, v4, v3] = await Promise.all([
-    logs.request({ method: "eth_getLogs", params: [{ address: PONS_FACTORY, fromBlock: hex(from), toBlock: hex(to), topics: [PONS_LAUNCH] }] } as never).catch(() => []) as Promise<{ topics: Hex[]; blockNumber: Hex }[]>,
+    D.chainId === 4663 ? logs.request({ method: "eth_getLogs", params: [{ address: PONS_FACTORY, fromBlock: hex(from), toBlock: hex(to), topics: [PONS_LAUNCH] }] } as never).catch(() => []) as Promise<{ topics: Hex[]; blockNumber: Hex }[]> : Promise.resolve([]),
     logs.getLogs({ address: POOL_MANAGER, event: INIT, fromBlock: from, toBlock: to }).catch(() => []),
-    logs.getLogs({ address: V3_FACTORY, event: POOL_CREATED, fromBlock: from, toBlock: to }).catch(() => []),
+    logs.getLogs({ address: D.v3Factory, event: POOL_CREATED, fromBlock: from, toBlock: to }).catch(() => []),
   ]);
   for (const l of pons) {
     const token = topicAddr(l.topics[1]!), curve = topicAddr(l.topics[2]!);
@@ -153,7 +151,7 @@ async function volume(logs: PublicClient, list: Launch[], from: bigint, to: bigi
   const byV3 = new Map(list.flatMap((l) => (l.v3 ?? []).map((p) => [p.pool, { l, eth: p.eth }] as const)));
   const [curves, v4, v3] = await Promise.all([
     byCurve.size ? q({ address: [...byCurve.keys()], topics: [[PONS_BUY, PONS_SELL]] }) : Promise.resolve([]),
-    byV4.size ? q({ address: POOL_MANAGER, topics: [SWAP_V4, [...byV4.keys()]] }) : Promise.resolve([]),
+    byV4.size ? q({ address: dex().poolManager, topics: [SWAP_V4, [...byV4.keys()]] }) : Promise.resolve([]),
     byV3.size ? q({ address: [...byV3.keys()], topics: [SWAP_V3] }) : Promise.resolve([]),
   ]);
   for (const l of curves) {
@@ -201,6 +199,8 @@ export interface RadarDeps {
   size?: number;
   /** Fewer launches than this in 24 hours means the read failed (tests set 0). */
   minLaunches?: number;
+  /** USD price of the native gas token; Robinhood Chain reads Chainlink ETH/USD when absent */
+  nativeUsd?: () => Promise<number | null>;
 }
 
 /** Runs Token Check on the busiest tokens that have no fresh verdict, a few at a time, and fills them into the snapshot. */
@@ -234,7 +234,7 @@ export async function buildRadar(d: RadarDeps): Promise<RadarSnapshot> {
   if (all.size < (d.minLaunches ?? 100) || stats.size === 0) throw new Error(`radar read incomplete: ${all.size} launches, ${stats.size} with activity`);
   const ranked = [...all.values()]
     .map((l) => ({ l, s: stats.get(l.token.toLowerCase()) }))
-    .filter((x) => x.s && x.s.buyers.size > 0 && !TOKENS[x.l.token.toLowerCase()]) // known tokens (USDG, stocks) are not launches
+    .filter((x) => x.s && x.s.buyers.size > 0 && !dex().tokens[x.l.token.toLowerCase()]) // known tokens (USDG, stocks, USDC) are not launches
     .sort((a, b) => b.s!.buyers.size - a.s!.buyers.size || b.s!.buys - a.s!.buys)
     .slice(0, d.size ?? 40);
 
@@ -245,14 +245,14 @@ export async function buildRadar(d: RadarDeps): Promise<RadarSnapshot> {
   for (const x of withCurve) if (noEth.has(x.l.token.toLowerCase())) x.l.curve = undefined;
   const [vol, ethUsd] = await Promise.all([
     volume(d.logs, ranked.map((x) => x.l), head - hour, head).catch(() => null),
-    (async () => d.client.readContract({ address: ETH_FEED, abi: FEED, functionName: "latestRoundData" }))().then((r) => Number(r[1]) / 1e8).catch(() => null),
+    d.nativeUsd ? d.nativeUsd().catch(() => null) : (async () => d.client.readContract({ address: ETH_FEED, abi: FEED, functionName: "latestRoundData" }))().then((r) => Number(r[1]) / 1e8).catch(() => null),
   ]);
   // earlier Token Check results are reused while fresh; new checks run after the snapshot is saved (runChecks)
   const cached = await Promise.all(ranked.map((x) => d.getCheck(x.l.token).catch(() => null)));
   const meta = await (d.client.multicall({ contracts: ranked.flatMap((x) => [{ address: x.l.token, abi: META, functionName: "symbol" }, { address: x.l.token, abi: META, functionName: "name" }]) as never, allowFailure: true }) as Promise<{ status: string; result?: string }[]>).catch(() => [] as { status: string; result?: string }[]);
   const text = (r?: { status: string; result?: string }) => (r?.status === "success" && typeof r.result === "string" ? r.result.slice(0, 40) : null);
   return {
-    generatedAt: now, block: head.toString(), launched24h: all.size, ethUsd,
+    generatedAt: now, block: head.toString(), launched24h: all.size, ethUsd, chainId: dex().chainId, native: dex().native,
     tokens: ranked.map((x, i) => ({
       token: x.l.token, symbol: text(meta[i * 2]), name: text(meta[i * 2 + 1]), venue: x.l.venue,
       launchedAt: Math.round(now - (Number(head - x.l.block) / bps) * 1000),

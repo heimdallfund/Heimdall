@@ -4,7 +4,8 @@ import { currentSeason, recordSnapshots, standings, type Snapshot } from "./aren
 import { openApi } from "./openapi.js";
 import { agentCard, handleA2A } from "./a2a.js";
 import { tokenCheck } from "./tokencheck.js";
-import { withDex } from "./dex.js";
+import { DEXES, withDex } from "./dex.js";
+const dexFor = (id: number) => DEXES[id]!;
 import { heimToken } from "./heim.js";
 import { summarize } from "./ai.js";
 import { alchemyHoldings, explorerHoldings, flagHoldings } from "./holdings.js";
@@ -29,7 +30,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { bodyLimit } from "hono/body-limit";
 import { serve } from "@hono/node-server";
-import { createPublicClient, fallback, getAddress, http, isAddress, isHex, keccak256, toHex, type PublicClient } from "viem";
+import { createPublicClient, fallback, getAddress, http, isAddress, isHex, keccak256, parseAbi, toHex, type PublicClient } from "viem";
 import { z } from "zod";
 import { SUPPORTED_CHAINS, type SupportedChainId } from "./chains.js";
 import { PolicySchema } from "./policy.js";
@@ -568,8 +569,57 @@ export function buildApp(opts: AppOptions = {}) {
     const limit = Math.min(200, Math.max(1, Number(c.req.query("limit") ?? 100) || 100));
     return c.json(await memo(`rugs:${limit}`, 30, () => rugLog(store, limit)));
   });
+  // Launch Radar on Elysium: the same engine on chain 99901 (Montra, Ascend, Eleos and other new Uniswap pools)
+  const RADAR_KEY_ELY = "radar:snapshot:99901:v1";
+  const elyCheck = async (t: `0x${string}`) => {
+    const key = `tokencheck:99901:${t.toLowerCase()}`;
+    const hit = await store.fetch(key).catch(() => null);
+    if (hit) return JSON.parse(hit) as Awaited<ReturnType<typeof tokenCheck>>;
+    const r = await withDex(99901, () => tokenCheck(getClient(99901), t, Date.now()));
+    await store.put(key, JSON.stringify(r), 60).catch(() => {});
+    return r;
+  };
+  const elyUsd = async () => {
+    // HYPE/USD from the deepest USDC/WHYPE Uniswap v3 pool on Elysium
+    const c = getClient(99901);
+    const FACTORY = parseAbi(["function getPool(address,address,uint24) view returns (address)"]);
+    const POOL = parseAbi(["function slot0() view returns (uint160, int24, uint16, uint16, uint16, uint8, bool)", "function liquidity() view returns (uint128)"]);
+    const usdc = "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", whype = "0xbA876237B0F021A6c6D852d6c26E107997cC5E81";
+    let best: { liq: bigint; sqrt: bigint } | null = null;
+    for (const fee of [500, 3000, 10000, 100]) {
+      const p = await c.readContract({ address: "0x1707327F626496A7b5b3872e7E4d2879Df7d7a9f", abi: FACTORY, functionName: "getPool", args: [usdc, whype, fee] }).catch(() => null);
+      if (!p || /^0x0{40}$/i.test(p)) continue;
+      const [liq, slot] = await Promise.all([c.readContract({ address: p, abi: POOL, functionName: "liquidity" }).catch(() => 0n), c.readContract({ address: p, abi: POOL, functionName: "slot0" }).catch(() => null)]);
+      if (slot && liq > (best?.liq ?? 0n)) best = { liq, sqrt: slot[0] };
+    }
+    if (!best) return null;
+    const r = (Number(best.sqrt) / 2 ** 96) ** 2; // token1 per token0, raw; USDC sorts before WHYPE
+    return BigInt(usdc) < BigInt(whype) ? 1 / (r * 1e-12) : r * 1e12;
+  };
+  const refreshRadarEly = async () => withDex(99901, async () => {
+    const put = (t: string, ck: RadarCheck) => store.put(`radar:check:99901:${t.toLowerCase()}`, JSON.stringify(ck), 2_700);
+    const snap = await buildRadar({
+      client: getClient(99901), logs: dexFor(99901).logs, minLaunches: 5, nativeUsd: elyUsd,
+      check: (t) => elyCheck(t as `0x${string}`),
+      getCheck: async (t) => { const v = await store.fetch(`radar:check:99901:${t.toLowerCase()}`); return v ? JSON.parse(v) as RadarCheck : null; },
+      putCheck: put,
+    });
+    await store.put(RADAR_KEY_ELY, JSON.stringify(snap), 86_400);
+    if (await runChecks(snap, { check: (t) => elyCheck(t as `0x${string}`), putCheck: put })) await store.put(RADAR_KEY_ELY, JSON.stringify(snap), 86_400);
+    return snap;
+  });
   app.get("/v1/radar", async (c) => {
     c.header("cache-control", "public, max-age=30");
+    const ch = (c.req.query("chain") ?? "").toLowerCase();
+    if (ch === "elysium" || ch === "99901") {
+      const raw = await store.fetch(RADAR_KEY_ELY).catch(() => null);
+      const snap = raw ? JSON.parse(raw) as RadarSnapshot : null;
+      if (!snap || Date.now() - snap.generatedAt > 120_000) {
+        const mine = (await store.incr("radar:lock:99901", 240).catch(() => 2)) === 1;
+        if (mine) background(refreshRadarEly().catch((e) => log({ level: "warn", path: "/v1/radar", chain: 99901, message: (e as Error).message })).finally(() => store.remove("radar:lock:99901").catch(() => {})));
+      }
+      return snap ? c.json(snap) : c.json({ error: "radar_warming_up" }, 503);
+    }
     const raw = await store.fetch(RADAR_KEY).catch(() => null);
     const snap = raw ? JSON.parse(raw) as RadarSnapshot : null;
     if (!snap || Date.now() - snap.generatedAt > 120_000) {
