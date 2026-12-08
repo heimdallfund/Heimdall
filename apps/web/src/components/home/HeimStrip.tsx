@@ -37,7 +37,7 @@ export async function HeimStrip() {
           <a href={buy} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-lg bg-paper px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-paper/90">
             {m.graduated ? <BrandLogo name="uniswap" size={18} /> : <Image src="/logos/pons.png" alt="" width={18} height={18} className="rounded" />}Buy
           </a>
-          <Link href="/stake" className="inline-flex items-center rounded-lg border border-paper/40 px-4 py-2.5 text-[14px] font-semibold hover:border-paper">Stake → earn USDG</Link>
+          <Link href="/stake" className="inline-flex items-center rounded-lg border border-paper/40 px-4 py-2.5 text-[14px] font-semibold hover:border-paper">Stake → earn USDC</Link>
         </div>
       </div>
     </section>

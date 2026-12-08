@@ -70,7 +70,8 @@ export function Stamp({ v, size = 22 }: { v: "ALLOW" | "WARN" | "DENY"; size?: n
  * The common frame. `title` is set in the condensed display face; `visual` sits on the right.
  * `titleSize` shrinks long headlines so they stay inside the left column.
  */
-export async function ogImage({ eyebrow, title, sub, path, visual, titleSize = 92, leftWidth = 590 }: {
+export async function ogImage({ eyebrow, title, sub, path, visual, titleSize = 92, leftWidth = 590, foot = "Robinhood Chain · Elysium" }: {
+  foot?: string;
   eyebrow: string;
   title: Seg[][];
   sub?: string;
@@ -112,7 +113,7 @@ export async function ogImage({ eyebrow, title, sub, path, visual, titleSize = 9
           {sub && <div style={{ display: "flex", marginTop: 26, fontSize: 25, lineHeight: 1.4, color: C.muted, maxWidth: leftWidth - 20 }}>{sub}</div>}
         </div>
         {/* footer */}
-        <div style={{ position: "absolute", left: 64, bottom: 46, display: "flex", ...mono(15, C.muted) }}>Robinhood Chain · 4663</div>
+        <div style={{ position: "absolute", left: 64, bottom: 46, display: "flex", ...mono(15, C.muted) }}>{foot}</div>
         {visual && <div style={{ position: "absolute", right: 64, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>{visual}</div>}
       </div>
     ),

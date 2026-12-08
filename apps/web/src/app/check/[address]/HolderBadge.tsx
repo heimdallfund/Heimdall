@@ -31,7 +31,7 @@ export async function HolderBadge({ address }: { address: Address }) {
         <span className="text-[13.5px] text-muted">{big(t)} $HEIM on Elysium{s > 0 ? ` · ${big(s)} staked` : ""}</span>
       </div>
       {guardian ? (
-        <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-brand"><Icon name="check" size={14} />5x free Shield checks · lower Signals and vault fees</span>
+        <Link href={`/guardians/${address}`} className="inline-flex items-center gap-2 text-[13.5px] font-medium text-brand hover:underline"><Icon name="check" size={14} />5x free Shield checks · lower fees · share badge</Link>
       ) : (
         <Link href="/token" className="text-[13.5px] font-medium text-brand hover:underline">{big(GUARDIAN - t)} more $HEIM unlocks Guardian perks</Link>
       )}

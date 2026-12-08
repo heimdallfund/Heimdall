@@ -2,12 +2,13 @@ import { C, Card, Head, Row, ogImage, OG_SIZE } from "@/lib/og";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "$HEIM: hold it for cheaper protection, stake it to earn USDG from Heimdall protocol fees.";
+export const alt = "$HEIM: hold it for cheaper protection, stake it to earn USDC from Heimdall protocol fees.";
 
 export default function Image() {
   return ogImage({
+    foot: "Elysium · 99901",
     eyebrow: "$HEIM",
-    title: [[{ t: "Hold it." }], [{ t: "Stake it." }], [{ t: "Earn USDG.", blue: true }]],
+    title: [[{ t: "Hold it." }], [{ t: "Stake it." }], [{ t: "Earn USDC.", blue: true }]],
     titleSize: 100,
     sub: "Real yield from protocol fees. No emissions.",
     path: "/token",
