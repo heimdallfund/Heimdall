@@ -10,8 +10,8 @@ export const HEIM_DEV: Address = "0xa3277D68263CD8D4F91F7aD35B3f80aD954f43eD";
 /** Montra's launcher on Elysium; launch event topics = [sig, token, creator, poolId]. */
 const MONTRA_LAUNCHER: Address = "0x38d3ef3a06d18fa3286fb5deafe611be725fcd15";
 const LAUNCHED = "0x4961817ce3ab7655aeb0a1693c07f08a5b793c56901461b33bb3753758244c6f";
-/** Earlier $HEIM launches (on Robinhood Chain) that were retired: never picked up again. */
-export const RETIRED_HEIM = new Set(["0x6e446368fd41f18edb48a8a55766802e0713bcbc", "0xe74c9ce171bf1f5a851f9dda762f023b97c7c868"]);
+/** Earlier $HEIM addresses that were retired: never picked up again. */
+export const RETIRED_HEIM = new Set(["0x6e446368fd41f18edb48a8a55766802e0713bcbc", "0xe74c9ce171bf1f5a851f9dda762f023b97c7c868", "0xe93566d6ae6c60972c8f2e41f59aa14caa93471e"]);
 /** The chain $HEIM lives on. */
 export const HEIM_CHAIN_ID = 99901;
 const TOKEN = parseAbi(["function symbol() view returns (string)"]);
@@ -34,10 +34,10 @@ export async function findHeimLaunch(client: PublicClient): Promise<Address | nu
 /** The env address if set, else the one found (kept for good once found), else a fresh look at most once a minute. */
 export async function heimToken(store: CounterStore, client: PublicClient, envAddress?: string): Promise<Address | null> {
   if (envAddress) return getAddress(envAddress);
-  const known = await store.fetch("heim:token:v4").catch(() => null);
+  const known = await store.fetch("heim:token:v5").catch(() => null);
   if (known) return getAddress(known);
-  if ((await store.incr("heim:lookup:v4", 60).catch(() => 2)) !== 1) return null;
+  if ((await store.incr("heim:lookup:v5", 60).catch(() => 2)) !== 1) return null;
   const found = await findHeimLaunch(client).catch(() => null);
-  if (found) await store.put("heim:token:v4", found).catch(() => {});
+  if (found) await store.put("heim:token:v5", found).catch(() => {});
   return found;
 }

@@ -36,9 +36,11 @@ describe("$HEIM auto-detection (Montra on Elysium)", () => {
     expect(await heimToken(s, f.client)).toBeNull();
     expect(f.reads()).toBe(n);
   });
-  it("skips the retired Robinhood Chain $HEIM addresses", async () => {
-    const OLD = "0xe74c9ce171bf1f5a851f9dda762f023b97c7c868", NEW = "0x00000000000000000000000000000000000000b2";
+  it("skips every retired $HEIM address", async () => {
+    const OLD = "0xe74c9ce171bf1f5a851f9dda762f023b97c7c868", OLD2 = "0xe93566d6ae6c60972c8f2e41f59aa14caa93471e", NEW = "0x00000000000000000000000000000000000000b2";
     const f = fake({ [OLD]: { creator: HEIM_DEV, symbol: "HEIM" }, [NEW]: { creator: HEIM_DEV, symbol: "HEIM" } });
     expect((await heimToken(new MemoryStore(), f.client))?.toLowerCase()).toBe(NEW);
+    const none = fake({ [OLD]: { creator: HEIM_DEV, symbol: "HEIM" }, [OLD2]: { creator: HEIM_DEV, symbol: "HEIM" } });
+    expect(await heimToken(new MemoryStore(), none.client)).toBeNull(); // nothing shown between launches
   });
 });
